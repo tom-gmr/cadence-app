@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Cadence — Vibrant Bento OLED study companion with spoken class alerts, Pomodoro timer, exam countdowns, to-do list, water intake, and daily health tracking." />
+  <title>Cadence — OLED Study, Voice Alerts &amp; Health</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --oled-bg: #000000;
+      --bento-bg: #111114;
+      --bento-elevated: #17171c;
+      --bento-border: #202026;
+      --coral-a: #ff6e4e;
+      --coral-b: #ff472b;
+      --water-a: #29b3ff;
+      --water-b: #0077ff;
+      --sleep-a: #5384ff;
+      --sleep-b: #2b59e8;
+      --lime: #39e65b;
+      --amber: #ff9f1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      color: #f5f5f7;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Bento tile surfaces */
+    .bento-tile {
+      background: #111114;
+      border: 1px solid #1e1e24;
+      border-radius: 28px;
+    }
+
+    .bento-coral {
+      background: linear-gradient(135deg, #ff7050 0%, #ff4729 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px;
+      box-shadow: 0 18px 48px -24px rgba(255, 86, 54, 0.55);
+    }
+
+    .bento-water {
+      background: linear-gradient(155deg, #27b2ff 0%, #0076ff 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 28px;
+      box-shadow: 0 18px 48px -24px rgba(14, 165, 255, 0.52);
+    }
+
+    .bento-amber {
+      background: linear-gradient(155deg, rgba(255, 159, 28, 0.18) 0%, #161108 75%);
+      border: 1px solid rgba(255, 159, 28, 0.28);
+      border-radius: 28px;
+    }
+
+    .bento-sleep {
+      background: linear-gradient(155deg, #5484ff 0%, #2a58e6 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px;
+      box-shadow: 0 18px 48px -24px rgba(59, 130, 246, 0.45);
+    }
+
+    .bento-class-tile {
+      background: #121215;
+      border: 1px solid #1f1f26;
+      border-radius: 22px;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .bento-class-tile:hover { border-color: #2f2f3a; }
+
+    /* Inputs & controls */
+    .oled-input {
+      background: #19191f;
+      border: 1px solid #282832;
+      color: #f5f5f7;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .oled-input:focus {
+      outline: none;
+      border-color: #525264;
+      background: #1e1e26;
+    }
+    .oled-input::placeholder { color: #6a6a76; }
+
+    .btn-dark {
+      background: #1b1b22;
+      border: 1px solid #282833;
+      color: #f4f4f5;
+      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+    .btn-dark:hover { background: #24242d; border-color: #363644; }
+    .btn-dark:active { transform: scale(0.97); }
+
+    .btn-white {
+      background: #ffffff;
+      color: #09090b;
+      border: 1px solid #ffffff;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-white:hover { opacity: 0.92; }
+    .btn-white:active { transform: scale(0.97); }
+
+    /* Water translucent pill button */
+    .btn-water-pill {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-water-pill:hover { background: rgba(255, 255, 255, 0.28); }
+    .btn-water-pill:active { transform: scale(0.96); }
+
+    /* Coral translucent pill button */
+    .btn-coral-pill {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-coral-pill:hover { background: rgba(0, 0, 0, 0.32); }
+    .btn-coral-pill:active { transform: scale(0.96); }
+
+    /* Switch toggle */
+    .oled-switch {
+      position: relative;
+      display: inline-flex;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .oled-switch input { opacity: 0; width: 0; height: 0; }
+    .oled-switch-track {
+      position: absolute;
+      inset: 0;
+      background-color: #262630;
+      border-radius: 9999px;
+      transition: background-color 0.18s ease;
+    }
+    .oled-switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: #8e8e98;
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+    .oled-switch input:checked + .oled-switch-track { background-color: #39e65b; }
+    .oled-switch input:checked + .oled-switch-track .oled-switch-thumb {
+      transform: translateX(18px);
+      background-color: #051c0a;
+    }
+
+    /* Switch on blue tile */
+    .oled-switch.blue-tile input:checked + .oled-switch-track { background-color: #ffffff; }
+    .oled-switch.blue-tile input:checked + .oled-switch-track .oled-switch-thumb { background-color: #0077ff; }
+    .oled-switch.blue-tile .oled-switch-track { background-color: rgba(0, 0, 0, 0.25); }
+    .oled-switch.blue-tile .oled-switch-thumb { background-color: rgba(255, 255, 255, 0.85); }
+
+    /* Range slider */
+    input[type="range"].oled-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #272732;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].oled-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    input[type="range"].oled-range::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Waveform animation */
+    @keyframes waveBar {
+      0%, 100% { transform: scaleY(0.28); opacity: 0.72; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    .wave-bar {
+      width: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.92);
+      transform-origin: center;
+      animation: waveBar 1.1s ease-in-out infinite;
+    }
+    .wave-bar.paused { animation-play-state: paused; }
+    .wave-bar:nth-child(2) { animation-delay: 0.14s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.32s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.08s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.24s; }
+    .wave-bar:nth-child(6) { animation-delay: 0.4s; }
+    .wave-bar:nth-child(7) { animation-delay: 0.18s; }
+
+    /* Progress ring */
+    .ring-circle {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Breathing circle */
+    .breath-orb {
+      transition: transform 3.8s ease-in-out, background-color 0.8s ease;
+    }
+
+    /* Page transition */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .page-enter { animation: fadeSlide 0.24s ease-out; }
+
+    /* Live indicator pulse */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .live-dot { animation: livePulse 2s ease-in-out infinite; }
+
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #000000; }
+    ::-webkit-scrollbar-thumb { background: #262630; border-radius: 9999px; }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="bg-black text-[#f5f5f7] min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-black/90 backdrop-blur-md border-b border-[#16161c]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand + live clock -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-2xl bg-[#ff5b3a] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0-6 6v4l-2 2.5h16L18 13V9a6 6 0 0 0-6-6Z"></path>
+            <path d="M9.5 18.5a2.5 2.5 0 0 0 5 0"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-sm sm:text-base text-white">Cadence</span>
+            <span id="headerClock" class="hidden sm:inline text-xs font-mono tabular-nums text-[#8e8e98]">00:00:00</span>
+          </div>
+          <p id="headerDate" class="text-xs text-[#71717a] truncate">Today</p>
+        </div>
+      </div>
+
+      <!-- Desktop Segmented Nav -->
+      <nav aria-label="Primary pages" class="hidden sm:flex items-center bg-[#111114] border border-[#202026] rounded-full p-1 gap-1">
+        <button data-page="study" class="nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+          </svg>
+          Study &amp; Classes
+        </button>
+        <button data-page="health" class="nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+          </svg>
+          Water &amp; Health
+        </button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="voiceArmedBtn" title="Toggle voice alerts" class="h-9 px-3 rounded-full btn-dark flex items-center gap-2 text-xs font-semibold">
+          <span id="voiceArmedDot" class="w-2 h-2 rounded-full bg-[#39e65b] live-dot"></span>
+          <span id="voiceArmedLabel">Voice On</span>
+        </button>
+        <button id="openSettingsBtn" aria-label="Voice and backup settings" title="Settings" class="w-9 h-9 rounded-full btn-dark flex items-center justify-center">
+          <svg class="w-4 h-4 text-[#e4e4e7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-24 sm:pb-12">
+
+    <!-- Active Voice Alert Banner (in-flow so it never overlaps hero) -->
+    <div id="alertBanner" class="hidden mb-5">
+      <div class="rounded-[24px] bg-[#161211] border border-[#ff6042]/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xl">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-[#ff5a38] text-white flex items-center justify-center shrink-0">
+            <div class="flex items-center gap-[3px] h-5">
+              <span class="wave-bar !w-[3px] h-4"></span>
+              <span class="wave-bar !w-[3px] h-5"></span>
+              <span class="wave-bar !w-[3px] h-3"></span>
+              <span class="wave-bar !w-[3px] h-5"></span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#ff7d63]">Voice Alert Active</div>
+            <h3 id="alertBannerTitle" class="text-base font-bold text-white break-words">Class Starting</h3>
+            <p id="alertBannerMessage" class="text-xs text-[#d4d4d8]">"The class has started."</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap shrink-0">
+          <a id="alertBannerJoin" href="#" target="_blank" rel="noopener noreferrer" class="hidden h-9 px-4 rounded-full bg-[#39e65b] text-[#041d09] text-xs font-bold items-center">Join Now</a>
+          <button id="alertRepeatBtn" class="h-9 px-3.5 rounded-full btn-dark text-xs font-semibold">Repeat</button>
+          <button id="alertSnoozeBtn" class="h-9 px-3.5 rounded-full btn-dark text-xs font-semibold">Snooze 5m</button>
+          <button id="alertDismissBtn" class="h-9 px-4 rounded-full btn-white text-xs font-bold">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 1: STUDY & CLASSES ==================== -->
+    <section id="pageStudy" class="space-y-4 sm:space-y-5 page-enter">
+
+      <!-- Smart Engine Bento Tile -->
+      <div class="bento-tile p-4 sm:p-5 space-y-3.5" style="background: linear-gradient(135deg, #101615 0%, #101116 58%, #0d121a 100%); border-color: #212a2b;">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <!-- Readiness Ring -->
+            <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+              <svg class="w-16 h-16" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="26" stroke="#1e2726" stroke-width="6" fill="none"></circle>
+                <circle id="readinessRing" class="ring-circle" cx="32" cy="32" r="26" stroke="#39e65b" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="163.36" stroke-dashoffset="40"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                <span id="readinessScore" class="text-base font-black tabular-nums text-white">--</span>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold uppercase tracking-[0.14em] text-[#2dd4bf]">Smart Engine</span>
+                <span id="readinessLabel" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#39e65b]/15 text-[#39e65b]">Calculating</span>
+              </div>
+              <p id="smartHeadline" class="text-sm font-semibold text-white mt-0.5 leading-snug">Analyzing classes, tasks, hydration &amp; energy...</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <button id="smartActionBtn" type="button" class="h-9 px-3.5 rounded-full bg-[#2dd4bf] text-[#04201c] text-xs font-extrabold hover:opacity-90 transition-opacity">
+              Smart Action
+            </button>
+            <button id="speakBriefingBtn" type="button" class="h-9 px-3.5 rounded-full btn-dark text-xs font-semibold inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#2dd4bf]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              Speak Briefing
+            </button>
+          </div>
+        </div>
+
+        <!-- Adaptive Insights Row -->
+        <div id="smartInsightsRow" class="grid grid-cols-1 md:grid-cols-3 gap-2"></div>
+
+        <!-- Natural-Language Smart Command Bar -->
+        <form id="smartCmdForm" class="flex items-center gap-2">
+          <input
+            id="smartCmdInput"
+            type="text"
+            maxlength="120"
+            placeholder="Try: 'drank 500', 'walked 1500', 'task revise DSA high', 'class Math 4pm', 'briefing'..."
+            class="oled-input flex-1 h-9 rounded-full px-4 text-xs min-w-0"
+          />
+          <button type="submit" class="h-9 px-4 rounded-full btn-white text-xs font-bold shrink-0">Run</button>
+        </form>
+      </div>
+
+      <!-- Top Bento Row: Coral Hero (8 cols) + Pomodoro Focus Tile (4 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+        <!-- Coral Hero Tile: Next Online Class -->
+        <div class="lg:col-span-8 bento-coral p-6 sm:p-7 flex flex-col justify-between gap-5">
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-[0.14em] text-white/85">Next Class</span>
+                <span id="speakingBadge" class="hidden text-xs font-bold bg-black/25 px-2.5 py-0.5 rounded-full text-white">Speaking</span>
+              </div>
+              <h1 id="nextClassTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1 leading-tight break-words">
+                Data Structures &amp; Algorithms
+              </h1>
+              <p id="nextClassMeta" class="text-xs sm:text-sm text-white/85 mt-1">Today at 10:00 AM · 60 min</p>
+            </div>
+
+            <!-- Live waveform graphic -->
+            <div id="heroWaveform" class="hidden sm:flex items-center gap-1.5 h-14 shrink-0 pt-2" aria-hidden="true">
+              <span class="wave-bar h-5"></span>
+              <span class="wave-bar h-9"></span>
+              <span class="wave-bar h-13"></span>
+              <span class="wave-bar h-7"></span>
+              <span class="wave-bar h-11"></span>
+              <span class="wave-bar h-6"></span>
+              <span class="wave-bar h-4"></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <div id="nextClassCountdown" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white leading-none">
+                00:00:00
+              </div>
+              <div class="flex items-center gap-2 mt-2 text-xs sm:text-sm text-white/95 font-medium">
+                <span class="w-2 h-2 rounded-full bg-white"></span>
+                <span id="heroPhrasePreview">"The class has started."</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <a id="nextClassJoinBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden h-10 px-4 rounded-full btn-white text-xs font-extrabold uppercase tracking-wide items-center">
+                Join Now
+              </a>
+              <button id="testVoiceBtn" class="h-10 px-4 rounded-full btn-white text-xs font-extrabold uppercase tracking-wide inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                Test Voice
+              </button>
+              <button id="demoAlertBtn" class="h-10 px-4 rounded-full btn-coral-pill text-xs font-bold uppercase tracking-wide">
+                <span id="demoAlertLabel">5s Demo</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-white/15 text-xs text-white/80">
+            <span id="leadTimeBadge">Alert at start time</span>
+            <span id="headerClockMobile" class="sm:hidden font-mono tabular-nums text-white">00:00:00</span>
+            <span id="armedClassesCount" class="hidden sm:inline">3 alerts armed</span>
+          </div>
+        </div>
+
+        <!-- Pomodoro Deep Focus Tile -->
+        <div class="lg:col-span-4 bento-tile p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-[0.12em] text-[#39e65b]">Focus Timer</div>
+              <div id="pomoStats" class="text-xs text-[#71717a] tabular-nums mt-0.5">0 min today · 0 sessions</div>
+            </div>
+            <div class="flex items-center gap-1 bg-[#18181f] rounded-full p-0.5">
+              <button data-pomo-mode="focus" class="pomo-mode px-2.5 py-1 rounded-full text-xs font-semibold">25m</button>
+              <button data-pomo-mode="short" class="pomo-mode px-2.5 py-1 rounded-full text-xs font-semibold">5m</button>
+              <button data-pomo-mode="long" class="pomo-mode px-2.5 py-1 rounded-full text-xs font-semibold">15m</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center py-1">
+            <div class="relative w-32 h-32 flex items-center justify-center">
+              <svg class="w-32 h-32" viewBox="0 0 128 128" aria-hidden="true">
+                <circle cx="64" cy="64" r="54" stroke="#1e1e26" stroke-width="9" fill="none"></circle>
+                <circle id="pomoRing" class="ring-circle" cx="64" cy="64" r="54" stroke="#39e65b" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="339.29" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="pomoClock" class="text-2xl font-extrabold tabular-nums text-white">25:00</span>
+                <span id="pomoModeLabel" class="text-xs text-[#71717a] capitalize">Focus</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="pomoToggleBtn" class="flex-1 h-10 rounded-full bg-[#39e65b] text-[#041d09] text-xs font-extrabold uppercase tracking-wide hover:opacity-90 transition-opacity">
+              Start Focus
+            </button>
+            <button id="pomoResetBtn" aria-label="Reset timer" class="h-10 px-3.5 rounded-full btn-dark text-xs font-semibold">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Bento Row: Class Schedule Grid (6 cols) + Daily Tasks To-Do (6 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+        <!-- Class Schedule 2xN Bento -->
+        <div class="lg:col-span-6 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-white tracking-tight">Class Schedule</h2>
+            <button id="openAddClassBtn" class="h-8 px-3.5 rounded-full btn-dark text-xs font-semibold inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+              Add Class
+            </button>
+          </div>
+          <div id="classGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Daily Tasks (To-Do) Tile -->
+        <div class="lg:col-span-6 bento-tile p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-[#39e65b] flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-[#39e65b] text-[#041d09] inline-flex items-center justify-center">
+                  <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+                Daily Tasks
+              </h2>
+              <p id="todoStats" class="text-xs text-[#71717a] mt-0.5 tabular-nums">0 / 0 done</p>
+            </div>
+            <button id="clearDoneBtn" class="text-xs text-[#71717a] hover:text-white transition-colors">Clear done</button>
+          </div>
+
+          <form id="todoForm" class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <input id="todoInput" type="text" maxlength="120" placeholder="Add study task, assignment, or habit..." class="oled-input flex-1 h-10 rounded-2xl px-3.5 text-sm min-w-0" required />
+              <button type="submit" class="h-10 px-4 rounded-2xl btn-white text-xs font-bold shrink-0">Add</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <select id="todoCategory" aria-label="Task category" class="oled-input h-8 rounded-xl px-2.5 text-xs">
+                  <option value="Class">Class</option>
+                  <option value="Study">Study</option>
+                  <option value="Assignment">Assignment</option>
+                  <option value="Health">Health</option>
+                </select>
+                <select id="todoPriority" aria-label="Task priority" class="oled-input h-8 rounded-xl px-2.5 text-xs">
+                  <option value="normal">Normal</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1 bg-[#18181f] rounded-xl p-0.5">
+                <button type="button" data-filter="all" class="todo-filter px-2.5 py-1 rounded-lg text-xs font-semibold">All</button>
+                <button type="button" data-filter="active" class="todo-filter px-2.5 py-1 rounded-lg text-xs font-semibold">Active</button>
+                <button type="button" data-filter="done" class="todo-filter px-2.5 py-1 rounded-lg text-xs font-semibold">Done</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="h-1.5 w-full bg-[#1a1a22] rounded-full overflow-hidden">
+            <div id="todoProgressBar" class="h-full bg-[#39e65b] rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <div id="todoList" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Study Bento Row: Exams & Deadlines (6 cols) + Quick Scratchpad (6 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Exams & Deadlines -->
+        <div class="lg:col-span-6 bento-tile p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">Exams &amp; Deadlines</h2>
+              <p class="text-xs text-[#71717a]">Track days left for tests &amp; submissions</p>
+            </div>
+          </div>
+          <form id="examForm" class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <input id="examTitleInput" type="text" maxlength="50" placeholder="Exam or project..." class="oled-input flex-1 min-w-[140px] h-9 rounded-xl px-3 text-xs" required />
+            <input id="examDateInput" type="date" class="oled-input h-9 rounded-xl px-2.5 text-xs tabular-nums" required />
+            <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#ff9f1c] text-[#1a0f00] text-xs font-bold shrink-0">Add</button>
+          </form>
+          <div id="examList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Quick Study Scratchpad -->
+        <div class="lg:col-span-6 bento-tile p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">Study Notes</h2>
+              <p id="notesSavedLabel" class="text-xs text-[#71717a]">Auto-saved locally</p>
+            </div>
+            <button id="clearNotesBtn" class="text-xs text-[#71717a] hover:text-white transition-colors">Clear</button>
+          </div>
+          <textarea
+            id="studyNotes"
+            rows="6"
+            placeholder="Jot down lecture takeaways, formulas, meeting IDs, or revision points..."
+            class="oled-input flex-1 w-full rounded-2xl p-3.5 text-sm leading-relaxed resize-none"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: WATER & HEALTH ==================== -->
+    <section id="pageHealth" class="hidden space-y-4 sm:space-y-5 page-enter">
+
+      <!-- Smart Hydration Pace Strip -->
+      <div class="bento-tile px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="background: linear-gradient(135deg, #0d161b 0%, #101116 100%); border-color: #1f2b33;">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="smartPaceBadge" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#2dd4bf]/15 text-[#2dd4bf] shrink-0">Pace</span>
+          <span id="smartPaceText" class="text-xs sm:text-sm text-[#e4e4e7] font-medium leading-snug">Calculating your smart hydration pace...</span>
+        </div>
+        <span id="smartAdjGoalText" class="text-xs text-[#8e8e98] tabular-nums shrink-0">Adjusted goal: 3,000 ml</span>
+      </div>
+
+      <!-- Main Vibrant Bento Grid: Water Hero + Steps + Active + Sleep -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+
+        <!-- Electric Sky-Blue Hydration Tile (6 cols, spans 2 rows on desktop) -->
+        <div class="md:col-span-6 md:row-span-2 bento-water p-6 flex flex-col justify-between gap-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-[0.14em] text-white/85">Hydration</div>
+              <h2 id="waterStatusHeadline" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">2,250 ml left</h2>
+            </div>
+            <button id="editWaterGoalBtn" class="h-8 px-3 rounded-full btn-water-pill text-xs font-bold">Goal</button>
+          </div>
+
+          <!-- White Ring -->
+          <div class="flex items-center justify-center py-2">
+            <div class="relative w-48 h-48 flex items-center justify-center">
+              <svg class="w-48 h-48" viewBox="0 0 180 180" aria-hidden="true">
+                <circle cx="90" cy="90" r="76" stroke="rgba(255,255,255,0.22)" stroke-width="13" fill="none"></circle>
+                <circle id="waterRingProgress" class="ring-circle" cx="90" cy="90" r="76" stroke="#ffffff" stroke-width="13" stroke-linecap="round" fill="none" stroke-dasharray="477.52" stroke-dashoffset="358"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <svg class="w-5 h-5 text-white mb-1" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                </svg>
+                <div id="waterCurrentMl" class="text-3xl font-black tabular-nums text-white leading-tight">750 ml</div>
+                <div id="waterGoalSub" class="text-xs text-white/85 font-medium tabular-nums">Target: 3,000 ml</div>
+                <div id="waterPercent" class="text-xs font-bold text-white mt-1 bg-black/20 px-2.5 py-0.5 rounded-full tabular-nums">25%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Add Pills -->
+          <div class="space-y-3">
+            <div class="grid grid-cols-4 gap-2">
+              <button data-water="150" class="water-add-btn h-10 rounded-full btn-water-pill text-xs font-extrabold tabular-nums">+150</button>
+              <button data-water="250" class="water-add-btn h-10 rounded-full bg-white text-[#0077ff] text-xs font-extrabold tabular-nums hover:opacity-90">+250</button>
+              <button data-water="500" class="water-add-btn h-10 rounded-full bg-white text-[#0077ff] text-xs font-extrabold tabular-nums hover:opacity-90">+500</button>
+              <button data-water="750" class="water-add-btn h-10 rounded-full btn-water-pill text-xs font-extrabold tabular-nums">+750</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <form id="customWaterForm" class="flex items-center gap-2 flex-1 min-w-0">
+                <input id="customWaterInput" type="number" min="25" max="3000" step="25" placeholder="Custom ml" class="flex-1 h-9 rounded-full bg-black/20 border border-white/25 text-white placeholder-white/65 px-3.5 text-xs tabular-nums focus:outline-none focus:bg-black/30" />
+                <button type="submit" class="h-9 px-4 rounded-full bg-white text-[#0077ff] text-xs font-extrabold shrink-0">Log</button>
+              </form>
+              <button id="undoWaterBtn" class="h-9 px-3.5 rounded-full btn-water-pill text-xs font-bold shrink-0">Undo</button>
+            </div>
+
+            <!-- Voice hydration reminder -->
+            <div class="pt-2.5 border-t border-white/20 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <label class="oled-switch blue-tile" aria-label="Voice water reminder">
+                  <input id="waterReminderToggle" type="checkbox" />
+                  <span class="oled-switch-track"><span class="oled-switch-thumb"></span></span>
+                </label>
+                <span class="text-xs text-white font-medium">Remind every</span>
+                <select id="waterReminderInterval" aria-label="Hydration reminder interval" class="h-7 rounded-lg bg-black/20 border border-white/25 text-white text-xs px-2 focus:outline-none">
+                  <option value="30" class="bg-[#111114]">30m</option>
+                  <option value="45" class="bg-[#111114]">45m</option>
+                  <option value="60" selected class="bg-[#111114]">60m</option>
+                  <option value="90" class="bg-[#111114]">90m</option>
+                </select>
+              </div>
+              <button id="testWaterVoiceBtn" class="text-xs text-white font-bold underline underline-offset-2">Test</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Neon-Lime Steps Ring Tile (6 cols) -->
+        <div class="md:col-span-6 bento-tile p-5 sm:p-6 flex items-center justify-between gap-4">
+          <div class="space-y-3 min-w-0 flex-1">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-[0.14em] text-[#39e65b]">Steps</div>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="stepsValue" class="text-3xl sm:text-4xl font-black tabular-nums text-white leading-none">4,280</span>
+                <span id="stepsGoalLabel" class="text-xs text-[#71717a] tabular-nums">Goal: 10k</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button data-steps="-500" class="steps-btn h-8 px-3 rounded-full btn-dark text-xs font-semibold tabular-nums">-500</button>
+              <button data-steps="500" class="steps-btn h-8 px-3 rounded-full btn-dark text-xs font-semibold tabular-nums">+500</button>
+              <button data-steps="1000" class="steps-btn h-8 px-3 rounded-full bg-[#39e65b] text-[#041d09] text-xs font-extrabold tabular-nums hover:opacity-90">+1,000</button>
+            </div>
+          </div>
+
+          <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+            <svg class="w-28 h-28" viewBox="0 0 112 112" aria-hidden="true">
+              <circle cx="56" cy="56" r="46" stroke="#1e241f" stroke-width="10" fill="none"></circle>
+              <circle id="stepsRing" class="ring-circle" cx="56" cy="56" r="46" stroke="#39e65b" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="289.03" stroke-dashoffset="165"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="stepsPercent" class="text-lg font-extrabold text-[#39e65b] tabular-nums">43%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Amber Active Minutes (3 cols) + Blue Sleep Wave (3 cols) -->
+        <div class="md:col-span-3 bento-amber p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-[0.12em] text-[#ff9f1c]">Active</div>
+              <div id="activeMinValue" class="text-3xl font-black tabular-nums text-white mt-0.5 leading-none">25m</div>
+            </div>
+            <svg class="w-5 h-5 text-[#ff9f1c]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"></path>
+            </svg>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="h-2.5 w-full bg-black/40 rounded-full overflow-hidden">
+              <div id="activeMinBar" class="h-full bg-[#ff9f1c] rounded-full transition-all duration-300" style="width: 55%;"></div>
+            </div>
+            <div class="flex justify-between text-xs text-[#e2c28e] tabular-nums">
+              <span id="activeKcalLabel">~175 kcal</span>
+              <span>Goal 45m</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-active="-10" class="active-btn h-8 rounded-full bg-black/35 border border-[#ff9f1c]/25 text-xs font-bold text-[#ffd28f] hover:bg-black/50">-10</button>
+            <button data-active="10" class="active-btn h-8 rounded-full bg-black/35 border border-[#ff9f1c]/25 text-xs font-bold text-[#ffd28f] hover:bg-black/50">+10</button>
+            <button data-active="20" class="active-btn h-8 rounded-full bg-[#ff9f1c] text-[#1a0e00] text-xs font-extrabold">+20</button>
+          </div>
+        </div>
+
+        <div class="md:col-span-3 bento-sleep p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+          <div class="flex items-start justify-between relative z-10">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-[0.12em] text-white/85">Sleep</div>
+              <div id="sleepValue" class="text-3xl font-black tabular-nums text-white mt-0.5 leading-none">7.5h</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="sleepMinusBtn" aria-label="Decrease sleep" class="w-7 h-7 rounded-full btn-water-pill text-xs font-bold">-</button>
+              <button id="sleepPlusBtn" aria-label="Increase sleep" class="w-7 h-7 rounded-full btn-water-pill text-xs font-bold">+</button>
+            </div>
+          </div>
+
+          <!-- Decorative smooth sleep wave -->
+          <svg viewBox="0 0 220 48" class="w-full h-11 opacity-90" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 32 C 35 12, 65 42, 105 24 C 145 6, 175 38, 220 18 L 220 48 L 0 48 Z" fill="rgba(255,255,255,0.22)"></path>
+            <path d="M0 32 C 35 12, 65 42, 105 24 C 145 6, 175 38, 220 18" fill="none" stroke="#ffffff" stroke-width="2.5"></path>
+          </svg>
+
+          <div class="space-y-2 relative z-10">
+            <div id="sleepQualityLabel" class="text-xs font-semibold text-white/95">Sleep Quality: 88% (Good)</div>
+            <div class="grid grid-cols-4 gap-1">
+              <button data-quality="Poor" class="sleep-q-btn h-7 rounded-lg text-xs font-bold">P</button>
+              <button data-quality="Fair" class="sleep-q-btn h-7 rounded-lg text-xs font-bold">F</button>
+              <button data-quality="Good" class="sleep-q-btn h-7 rounded-lg text-xs font-bold">G</button>
+              <button data-quality="Great" class="sleep-q-btn h-7 rounded-lg text-xs font-bold">G+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-Day Capsule Bar Chart (switchable: Water / Study / Steps) -->
+      <div class="bento-tile p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 id="capsuleChartTitle" class="text-base font-bold text-white">7-Day Hydration</h3>
+            <p id="capsuleChartSub" class="text-xs text-[#8e8e98] tabular-nums">Avg 2,250 ml / day</p>
+          </div>
+          <div class="flex items-center gap-1 bg-[#18181f] rounded-full p-1 self-start sm:self-auto">
+            <button data-metric="water" class="chart-metric-btn px-3.5 py-1 rounded-full text-xs font-bold transition-colors">Water</button>
+            <button data-metric="study" class="chart-metric-btn px-3.5 py-1 rounded-full text-xs font-bold transition-colors">Study</button>
+            <button data-metric="steps" class="chart-metric-btn px-3.5 py-1 rounded-full text-xs font-bold transition-colors">Steps</button>
+          </div>
+        </div>
+        <div id="capsuleChart" class="w-full"></div>
+      </div>
+
+      <!-- Wellness Toolkit + Energy/Caffeine + Today's Water Log -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+        <!-- Wellness Toolkit: Eye Break, Box Breathing, Posture Cue -->
+        <div class="lg:col-span-4 bento-tile p-5 space-y-3.5">
+          <div>
+            <h3 class="text-sm font-bold text-white">Study Break Toolkit</h3>
+            <p class="text-xs text-[#71717a]">Protect eyes, posture &amp; focus</p>
+          </div>
+
+          <button id="eyeBreakBtn" class="w-full rounded-2xl bg-[#18181f] border border-[#252530] p-3.5 flex items-center justify-between hover:border-[#29b3ff]/60 transition-colors">
+            <div class="flex items-center gap-3 text-left">
+              <div class="w-9 h-9 rounded-xl bg-[#29b3ff]/15 text-[#29b3ff] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">20-20-20 Eye Break</div>
+                <div class="text-xs text-[#71717a]">Voice cue after 20 sec</div>
+              </div>
+            </div>
+            <span id="eyeBreakText" class="text-xs font-extrabold tabular-nums text-[#29b3ff]">Start</span>
+          </button>
+
+          <button id="openBreathBtn" class="w-full rounded-2xl bg-[#18181f] border border-[#252530] p-3.5 flex items-center justify-between hover:border-[#39e65b]/60 transition-colors">
+            <div class="flex items-center gap-3 text-left">
+              <div class="w-9 h-9 rounded-xl bg-[#39e65b]/15 text-[#39e65b] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle></svg>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">Box Breathing (4-4-4-4)</div>
+                <div class="text-xs text-[#71717a]">Guided calm reset</div>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-[#39e65b]">Open</span>
+          </button>
+
+          <button id="postureCueBtn" class="w-full rounded-2xl bg-[#18181f] border border-[#252530] p-3.5 flex items-center justify-between hover:border-[#ff9f1c]/60 transition-colors">
+            <div class="flex items-center gap-3 text-left">
+              <div class="w-9 h-9 rounded-xl bg-[#ff9f1c]/15 text-[#ff9f1c] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M5 9l7-7 7 7"></path></svg>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">Posture &amp; Stretch Cue</div>
+                <div class="text-xs text-[#71717a]">Speak quick ergonomic check</div>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-[#ff9f1c]">Cue</span>
+          </button>
+        </div>
+
+        <!-- Energy & Caffeine Tracker -->
+        <div class="lg:col-span-4 bento-tile p-5 space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Energy Check-In</h3>
+              <span id="energyLabel" class="text-xs font-bold text-[#39e65b]">Sharp (4/5)</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button data-energy="1" class="energy-btn h-9 rounded-xl text-xs font-bold tabular-nums">1</button>
+              <button data-energy="2" class="energy-btn h-9 rounded-xl text-xs font-bold tabular-nums">2</button>
+              <button data-energy="3" class="energy-btn h-9 rounded-xl text-xs font-bold tabular-nums">3</button>
+              <button data-energy="4" class="energy-btn h-9 rounded-xl text-xs font-bold tabular-nums">4</button>
+              <button data-energy="5" class="energy-btn h-9 rounded-xl text-xs font-bold tabular-nums">5</button>
+            </div>
+          </div>
+
+          <div class="pt-3.5 border-t border-[#1e1e26] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-white">Caffeine (Chai / Coffee)</div>
+                <div id="caffeineNote" class="text-xs text-[#71717a]">Keep it light after 5 PM</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="caffMinusBtn" aria-label="Remove cup" class="w-8 h-8 rounded-full btn-dark text-sm font-bold">-</button>
+                <span id="caffeineValue" class="text-lg font-black tabular-nums text-white w-5 text-center">1</span>
+                <button id="caffPlusBtn" aria-label="Add cup" class="w-8 h-8 rounded-full btn-dark text-sm font-bold">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Water Log -->
+        <div class="lg:col-span-4 bento-tile p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Today's Water Log</h3>
+              <p id="waterLogCount" class="text-xs text-[#71717a]">0 entries</p>
+            </div>
+            <button id="resetTodayHealthBtn" class="text-xs text-[#71717a] hover:text-[#ff6b4a] transition-colors">Reset</button>
+          </div>
+          <div id="waterLogList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation Dock -->
+  <nav aria-label="Mobile pages" class="sm:hidden fixed inset-x-0 bottom-0 z-30 bg-black/95 backdrop-blur-md border-t border-[#191920] px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div class="grid grid-cols-2 gap-2 max-w-sm mx-auto">
+      <button data-page="study" class="nav-tab-mobile h-11 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+        Study &amp; Classes
+      </button>
+      <button data-page="health" class="nav-tab-mobile h-11 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+        Water &amp; Health
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1a1a22] border border-[#323240] text-xs font-semibold text-white shadow-2xl whitespace-nowrap"></div>
+
+  <!-- Add / Edit Class Modal -->
+  <div id="classModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-[#111114] border border-[#262630] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="classModalHeading" class="text-base font-bold text-white">Add Online Class</h3>
+        <button id="closeClassModalBtn" aria-label="Close modal" class="w-8 h-8 rounded-full btn-dark flex items-center justify-center">&times;</button>
+      </div>
+      <form id="classForm" class="space-y-3.5">
+        <input id="classIdInput" type="hidden" />
+        <div class="space-y-1">
+          <label for="classTitleInput" class="text-xs text-[#8e8e98]">Class Name</label>
+          <input id="classTitleInput" type="text" required maxlength="60" placeholder="e.g., Data Structures" class="oled-input w-full h-10 rounded-xl px-3.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="classTimeInput" class="text-xs text-[#8e8e98]">Start Time</label>
+            <input id="classTimeInput" type="time" required class="oled-input w-full h-10 rounded-xl px-3 text-sm tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="classDurationInput" class="text-xs text-[#8e8e98]">Duration (min)</label>
+            <input id="classDurationInput" type="number" min="10" max="360" step="5" value="60" class="oled-input w-full h-10 rounded-xl px-3 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <span class="text-xs text-[#8e8e98]">Tile Accent Color</span>
+          <div id="classColorPicker" class="flex items-center gap-2.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <span class="text-xs text-[#8e8e98]">Repeat Days</span>
+          <div id="classDaysPicker" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+        <div class="space-y-1">
+          <label for="classLinkInput" class="text-xs text-[#8e8e98]">Meeting Link (optional)</label>
+          <input id="classLinkInput" type="url" placeholder="https://meet.google.com/..." class="oled-input w-full h-10 rounded-xl px-3.5 text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label for="classCustomPhraseInput" class="text-xs text-[#8e8e98]">Custom Spoken Phrase (optional)</label>
+          <input id="classCustomPhraseInput" type="text" maxlength="120" placeholder="Default: The class has started." class="oled-input w-full h-10 rounded-xl px-3.5 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelClassBtn" class="h-10 px-4 rounded-xl btn-dark text-xs font-semibold">Cancel</button>
+          <button type="submit" class="h-10 px-5 rounded-xl bg-[#ff5b3a] text-white text-xs font-bold">Save Class</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-[#111114] border border-[#262630] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Voice &amp; Backup Settings</h3>
+          <p class="text-xs text-[#71717a]">Control speech output, alert timing &amp; data backup</p>
+        </div>
+        <button id="closeSettingsModalBtn" aria-label="Close settings" class="w-8 h-8 rounded-full btn-dark flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="space-y-1.5">
+          <label for="spokenTemplateInput" class="text-xs text-[#8e8e98]">Spoken Message (supports <code>{class}</code>)</label>
+          <input id="spokenTemplateInput" type="text" maxlength="140" class="oled-input w-full h-10 rounded-xl px-3.5 text-sm" />
+          <div class="flex items-center gap-1.5 flex-wrap pt-1">
+            <button type="button" data-template="The class has started." class="tpl-chip px-2.5 py-1 rounded-full btn-dark text-xs">"The class has started."</button>
+            <button type="button" data-template="{class} — the class has started." class="tpl-chip px-2.5 py-1 rounded-full btn-dark text-xs">"{class} — started."</button>
+            <button type="button" data-template="Hey, your {class} class is starting now." class="tpl-chip px-2.5 py-1 rounded-full btn-dark text-xs">Friendly</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="leadMinutesSelect" class="text-xs text-[#8e8e98]">Notify timing</label>
+            <select id="leadMinutesSelect" class="oled-input w-full h-10 rounded-xl px-3 text-xs">
+              <option value="0">At start time</option>
+              <option value="1">1 min before</option>
+              <option value="2">2 min before</option>
+              <option value="5">5 min before</option>
+              <option value="10">10 min before</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="repeatCountSelect" class="text-xs text-[#8e8e98]">Repeat speech</label>
+            <select id="repeatCountSelect" class="oled-input w-full h-10 rounded-xl px-3 text-xs">
+              <option value="1">1 time</option>
+              <option value="2">2 times</option>
+              <option value="3">3 times</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="voiceSelect" class="text-xs text-[#8e8e98]">System Voice</label>
+          <select id="voiceSelect" class="oled-input w-full h-10 rounded-xl px-3 text-xs"><option value="">Default browser voice</option></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="text-[#8e8e98]">Speed</span><span id="rateLabel" class="tabular-nums text-white">1.0x</span></div>
+            <input id="rateSlider" type="range" min="0.7" max="1.4" step="0.05" value="1" class="oled-range" />
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="text-[#8e8e98]">Pitch</span><span id="pitchLabel" class="tabular-nums text-white">1.0</span></div>
+            <input id="pitchSlider" type="range" min="0.7" max="1.3" step="0.05" value="1" class="oled-range" />
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="text-[#8e8e98]">Volume</span><span id="volumeLabel" class="tabular-nums text-white">100%</span></div>
+            <input id="volumeSlider" type="range" min="0.1" max="1" step="0.05" value="1" class="oled-range" />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#22222c] space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-white">Pre-speech chime</div>
+              <div class="text-xs text-[#71717a]">Calm two-tone ping before speaking</div>
+            </div>
+            <label class="oled-switch"><input id="chimeToggle" type="checkbox" checked /><span class="oled-switch-track"><span class="oled-switch-thumb"></span></span></label>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-white">Smart voice alert tips</div>
+              <div class="text-xs text-[#71717a]">Add quick water or gap cue after class alert</div>
+            </div>
+            <label class="oled-switch"><input id="smartVoiceTipToggle" type="checkbox" checked /><span class="oled-switch-track"><span class="oled-switch-thumb"></span></span></label>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-white">System notification banner</div>
+              <div id="notifStatusText" class="text-xs text-[#71717a]">Extra backup alert</div>
+            </div>
+            <button id="requestNotifBtn" type="button" class="h-8 px-3 rounded-full btn-dark text-xs font-semibold">Enable</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#22222c] flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <button id="exportBackupBtn" type="button" class="h-9 px-3 rounded-xl btn-dark text-xs font-semibold">Export JSON</button>
+            <label class="h-9 px-3 rounded-xl btn-dark text-xs font-semibold inline-flex items-center cursor-pointer">
+              Import
+              <input id="importBackupInput" type="file" accept="application/json" class="hidden" />
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="settingsTestBtn" type="button" class="h-9 px-3.5 rounded-xl btn-dark text-xs font-semibold">Test</button>
+            <button id="saveSettingsBtn" type="button" class="h-9 px-5 rounded-xl btn-white text-xs font-bold">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Water Goal Modal -->
+  <div id="waterGoalModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[#111114] border border-[#262630] rounded-3xl p-5 space-y-4">
+      <h3 class="text-base font-bold text-white">Daily Water Goal (ml)</h3>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-goal="2000" class="goal-preset h-9 rounded-xl btn-dark text-xs font-bold tabular-nums">2,000</button>
+        <button type="button" data-goal="3000" class="goal-preset h-9 rounded-xl btn-dark text-xs font-bold tabular-nums">3,000</button>
+        <button type="button" data-goal="3500" class="goal-preset h-9 rounded-xl btn-dark text-xs font-bold tabular-nums">3,500</button>
+      </div>
+      <form id="waterGoalForm" class="space-y-3">
+        <input id="waterGoalInput" type="number" min="500" max="8000" step="100" class="oled-input w-full h-10 rounded-xl px-3.5 text-sm tabular-nums" required />
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancelGoalBtn" class="h-9 px-3.5 rounded-xl btn-dark text-xs font-semibold">Cancel</button>
+          <button type="submit" class="h-9 px-4 rounded-xl bg-[#29b3ff] text-[#00172b] text-xs font-extrabold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Box Breathing Modal -->
+  <div id="breathModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[#111114] border border-[#262630] rounded-3xl p-6 text-center space-y-5">
+      <div>
+        <h3 class="text-base font-bold text-white">Box Breathing</h3>
+        <p class="text-xs text-[#71717a]">4s inhale · 4s hold · 4s exhale · 4s hold</p>
+      </div>
+      <div class="h-44 flex items-center justify-center">
+        <div id="breathOrb" class="breath-orb w-28 h-28 rounded-full bg-[#39e65b]/20 border-2 border-[#39e65b] flex flex-col items-center justify-center">
+          <span id="breathPhase" class="text-sm font-extrabold text-white">Ready</span>
+          <span id="breathCount" class="text-2xl font-black tabular-nums text-[#39e65b]">4</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-center gap-2">
+        <button id="breathToggleBtn" class="h-10 px-5 rounded-full bg-[#39e65b] text-[#041d09] text-xs font-extrabold">Start</button>
+        <button id="closeBreathBtn" class="h-10 px-4 rounded-full btn-dark text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'cadence_bento_v2';
+      const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const CLASS_COLORS = ['#ff4f79', '#ff9f1c', '#29b3ff', '#39e65b', '#ff6b4a', '#2dd4bf'];
+      const WATER_CIRC = 2 * Math.PI * 76;
+      const STEPS_CIRC = 2 * Math.PI * 46;
+      const POMO_CIRC = 2 * Math.PI * 54;
+      const POMO_MODES = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+
+      function getDateKey(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDaysKey(offset) {
+        const d = new Date();
+        d.setDate(d.getDate() + offset);
+        return getDateKey(d);
+      }
+
+      function createSeedHistory() {
+        const h = {};
+        const water = [2100, 2850, 1950, 3100, 2650, 2400];
+        const study = [75, 110, 60, 125, 95, 80];
+        const steps = [6800, 9200, 5400, 10400, 7600, 8100];
+        for (let i = 6; i >= 1; i--) {
+          const dt = new Date();
+          dt.setDate(dt.getDate() - i);
+          h[getDateKey(dt)] = {
+            waterLogs: [{ id: 's-' + i, ml: water[6 - i], ts: 'Log' }],
+            studyMinutes: study[6 - i],
+            pomoSessions: Math.max(1, Math.round(study[6 - i] / 25)),
+            steps: steps[6 - i],
+            sleepHours: 7,
+            sleepQuality: 'Good',
+            activeMinutes: 30,
+            energy: 3,
+            caffeine: 1
+          };
+        }
+        h[getDateKey()] = {
+          waterLogs: [
+            { id: 'w1', ml: 500, ts: '08:15' },
+            { id: 'w2', ml: 250, ts: '10:30' },
+            { id: 'w3', ml: 500, ts: '12:45' }
+          ],
+          studyMinutes: 50,
+          pomoSessions: 2,
+          steps: 6420,
+          sleepHours: 7.5,
+          sleepQuality: 'Good',
+          activeMinutes: 35,
+          energy: 4,
+          caffeine: 1
+        };
+        return h;
+      }
+
+      function buildDefaultState() {
+        const now = new Date();
+        const soon = new Date(now.getTime() + 14 * 60000);
+        const soonStr = `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`;
+        const wd = [1, 2, 3, 4, 5];
+        const todayWd = wd.includes(now.getDay()) ? wd : [now.getDay(), ...wd];
+
+        return {
+          page: 'study',
+          voiceArmed: true,
+          chartMetric: 'water',
+          todoFilter: 'all',
+          waterGoal: 3000,
+          stepsGoal: 10000,
+          waterReminderEnabled: false,
+          waterReminderInterval: 60,
+          lastWaterReminderAt: Date.now(),
+          notes: '• Revise BFS vs DFS time complexity O(V + E)\n• Keep water bottle on desk before every lecture\n• Submit lab screenshot on LMS',
+          settings: {
+            spokenTemplate: 'The class has started.',
+            leadMinutes: 0,
+            repeatCount: 1,
+            voiceURI: '',
+            rate: 1.0,
+            pitch: 1.0,
+            volume: 1.0,
+            chime: true,
+            smartVoiceTips: true
+          },
+          classes: [
+            { id: 'c1', title: 'Data Structures & Algorithms', time: soonStr, duration: 60, color: '#ff4f79', days: todayWd, link: '', customPhrase: '', enabled: true },
+            { id: 'c2', title: 'Operating Systems', time: '11:30', duration: 60, color: '#ff9f1c', days: [1, 3, 5], link: '', customPhrase: '', enabled: true },
+            { id: 'c3', title: 'Computer Networks', time: '14:00', duration: 45, color: '#29b3ff', days: [0, 1, 2, 3, 4, 5, 6], link: '', customPhrase: '', enabled: true },
+            { id: 'c4', title: 'DBMS Lab Session', time: '16:15', duration: 60, color: '#39e65b', days: [2, 4, 6], link: '', customPhrase: '', enabled: true }
+          ],
+          todos: [
+            { id: 't1', text: 'Join class 2 min early with mic muted', category: 'Class', priority: 'high', done: false },
+            { id: 't2', text: 'Solve 3 graph traversal problems', category: 'Study', priority: 'normal', done: false },
+            { id: 't3', text: 'Drink 500 ml water before afternoon lab', category: 'Health', priority: 'normal', done: true }
+          ],
+          exams: [
+            { id: 'e1', title: 'DSA Mid-Sem Quiz', date: addDaysKey(4) },
+            { id: 'e2', title: 'OS Project Draft', date: addDaysKey(11) }
+          ],
+          history: createSeedHistory(),
+          firedAlerts: {}
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return buildDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = buildDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}) },
+            history: parsed.history || def.history,
+            firedAlerts: parsed.firedAlerts || {}
+          };
+        } catch (e) {
+          return buildDefaultState();
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (typeof renderSmartEngine === 'function') renderSmartEngine();
+      }
+
+      function getTodayLog() {
+        const k = getDateKey();
+        if (!state.history[k]) {
+          state.history[k] = {
+            waterLogs: [],
+            studyMinutes: 0,
+            pomoSessions: 0,
+            steps: 0,
+            sleepHours: 7.5,
+            sleepQuality: 'Good',
+            activeMinutes: 0,
+            energy: 3,
+            caffeine: 0
+          };
+        }
+        return state.history[k];
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function safeUrl(u) {
+        if (!u) return '';
+        try {
+          const p = new URL(u.trim());
+          return (p.protocol === 'http:' || p.protocol === 'https:') ? p.href : '';
+        } catch (e) { return ''; }
+      }
+
+      function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3); }
+
+      function fmt12(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return '--:--';
+        const [hs, ms] = hhmm.split(':');
+        let h = parseInt(hs, 10);
+        const ap = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${ms} ${ap}`;
+      }
+
+      function fmtCountdown(ms) {
+        if (ms <= 0) return '00:00:00';
+        const s = Math.floor(ms / 1000);
+        return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+      let demoTimer = null;
+      let demoRemaining = 0;
+      let snoozedAlert = null;
+      let activeAlert = null;
+      let editingDays = [1, 2, 3, 4, 5];
+      let editingColor = CLASS_COLORS[0];
+      let cachedVoices = [];
+
+      // Pomodoro runtime
+      let pomoMode = 'focus';
+      let pomoLeft = POMO_MODES.focus;
+      let pomoRunning = false;
+      let pomoInterval = null;
+
+      // Eye break runtime
+      let eyeTimer = null;
+      let eyeLeft = 0;
+
+      // Box breathing runtime
+      let breathTimer = null;
+      let breathRunning = false;
+      let breathIdx = 0;
+      let breathSec = 4;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      // ===== Voice & Audio =====
+      function playChime() {
+        if (!state.settings.chime) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          const now = ctx.currentTime;
+          [587.33, 880].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            g.gain.setValueAtTime(0.0001, now + i * 0.14);
+            g.gain.exponentialRampToValueAtTime(0.14 * state.settings.volume, now + i * 0.14 + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.42);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now + i * 0.14); osc.stop(now + i * 0.14 + 0.45);
+          });
+          setTimeout(() => ctx.close().catch(() => {}), 900);
+        } catch (e) {}
+      }
+
+      function setSpeakingUI(on) {
+        document.getElementById('speakingBadge').classList.toggle('hidden', !on);
+        document.querySelectorAll('#heroWaveform .wave-bar').forEach((b) => b.classList.toggle('paused', !on));
+      }
+
+      function speak(text, opts = {}) {
+        const repeat = opts.repeat || state.settings.repeatCount || 1;
+        if (opts.chime !== false) playChime();
+        if (!('speechSynthesis' in window)) {
+          showToast('Speech unavailable — alert shown visually');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          setSpeakingUI(true);
+          const delay = (opts.chime !== false && state.settings.chime) ? 350 : 0;
+          setTimeout(() => {
+            let count = 0;
+            const once = () => {
+              const u = new SpeechSynthesisUtterance(text);
+              u.rate = state.settings.rate || 1;
+              u.pitch = state.settings.pitch || 1;
+              u.volume = state.settings.volume || 1;
+              if (state.settings.voiceURI) {
+                const v = cachedVoices.find((x) => x.voiceURI === state.settings.voiceURI);
+                if (v) u.voice = v;
+              }
+              u.onend = () => {
+                count += 1;
+                if (count < repeat) setTimeout(once, 420);
+                else setSpeakingUI(false);
+              };
+              u.onerror = () => setSpeakingUI(false);
+              window.speechSynthesis.speak(u);
+            };
+            once();
+          }, delay);
+        } catch (e) { setSpeakingUI(false); }
+      }
+
+      function resolvePhrase(cls) {
+        const tpl = (cls && cls.customPhrase && cls.customPhrase.trim())
+          ? cls.customPhrase.trim()
+          : (state.settings.spokenTemplate || 'The class has started.');
+        let out = tpl.replace(/\{class\}/gi, (cls && cls.title) ? cls.title : 'Your class');
+        if (state.settings.smartVoiceTips !== false && typeof getHydrationPace === 'function') {
+          const pace = getHydrationPace();
+          if (pace.deficit >= 350) {
+            out += ' Bring your water bottle.';
+          }
+        }
+        return out;
+      }
+
+      function fireClassAlert(cls, isDemo = false) {
+        const phrase = resolvePhrase(cls);
+        activeAlert = { cls, phrase, isDemo };
+        document.getElementById('alertBannerTitle').textContent = isDemo ? `Demo: ${cls.title}` : cls.title;
+        document.getElementById('alertBannerMessage').textContent = `"${phrase}"`;
+        const joinEl = document.getElementById('alertBannerJoin');
+        const url = safeUrl(cls.link);
+        if (url) {
+          joinEl.href = url;
+          joinEl.classList.remove('hidden'); joinEl.classList.add('inline-flex');
+        } else {
+          joinEl.classList.add('hidden'); joinEl.classList.remove('inline-flex');
+        }
+        document.getElementById('alertBanner').classList.remove('hidden');
+        speak(phrase, { repeat: isDemo ? 1 : state.settings.repeatCount });
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification(cls.title, { body: phrase }); } catch (e) {}
+        }
+      }
+
+      function populateVoices() {
+        if (!('speechSynthesis' in window)) return;
+        cachedVoices = window.speechSynthesis.getVoices() || [];
+        const sel = document.getElementById('voiceSelect');
+        sel.innerHTML = '<option value="">Default browser voice</option>';
+        cachedVoices.forEach((v) => {
+          const o = document.createElement('option');
+          o.value = v.voiceURI; o.textContent = `${v.name} (${v.lang})`;
+          if (v.voiceURI === state.settings.voiceURI) o.selected = true;
+          sel.appendChild(o);
+        });
+      }
+
+      // ===== Next Class =====
+      function nextOccurrence(cls, ref = new Date()) {
+        if (!cls.enabled || !cls.time || !cls.days || !cls.days.length) return null;
+        const [h, m] = cls.time.split(':').map((n) => parseInt(n, 10));
+        for (let i = 0; i < 8; i++) {
+          const d = new Date(ref);
+          d.setHours(h, m, 0, 0);
+          d.setDate(ref.getDate() + i);
+          if (cls.days.includes(d.getDay()) && d.getTime() > ref.getTime() - 1000) return d;
+        }
+        return null;
+      }
+
+      function findNextClass(now = new Date()) {
+        let best = null;
+        state.classes.forEach((c) => {
+          const occ = nextOccurrence(c, now);
+          if (occ && (!best || occ.getTime() < best.at.getTime())) best = { cls: c, at: occ };
+        });
+        return best;
+      }
+
+      function tick() {
+        const now = new Date();
+        const clk = now.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('headerClock').textContent = clk;
+        document.getElementById('headerClockMobile').textContent = clk;
+        document.getElementById('headerDate').textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+
+        if (snoozedAlert && now.getTime() >= snoozedAlert.triggerAt) {
+          const t = snoozedAlert.cls;
+          snoozedAlert = null;
+          if (state.voiceArmed) fireClassAlert(t);
+        }
+
+        if (state.voiceArmed) {
+          const dk = getDateKey(now);
+          const leadMs = (state.settings.leadMinutes || 0) * 60000;
+          state.classes.forEach((c) => {
+            if (!c.enabled || !c.days.includes(now.getDay())) return;
+            const [h, m] = c.time.split(':').map((n) => parseInt(n, 10));
+            const st = new Date(now); st.setHours(h, m, 0, 0);
+            const diff = now.getTime() - (st.getTime() - leadMs);
+            const fk = `${dk}:${c.id}:${c.time}:${state.settings.leadMinutes}`;
+            if (diff >= 0 && diff < 30000 && !state.firedAlerts[fk]) {
+              state.firedAlerts[fk] = true;
+              saveState();
+              fireClassAlert(c);
+            }
+          });
+        }
+
+        if (state.waterReminderEnabled && state.voiceArmed) {
+          const intMs = (state.waterReminderInterval || 60) * 60000;
+          if (now.getTime() - (state.lastWaterReminderAt || now.getTime()) >= intMs) {
+            state.lastWaterReminderAt = now.getTime();
+            saveState();
+            speak('Time to drink a glass of water.', { repeat: 1 });
+            showToast('Hydration reminder: Drink water');
+          }
+        }
+
+        updateHero(now);
+      }
+
+      function updateHero(now = new Date()) {
+        const titleEl = document.getElementById('nextClassTitle');
+        const metaEl = document.getElementById('nextClassMeta');
+        const cdEl = document.getElementById('nextClassCountdown');
+        const joinBtn = document.getElementById('nextClassJoinBtn');
+
+        if (demoRemaining > 0) {
+          titleEl.textContent = 'Demo Voice Alert Armed';
+          metaEl.textContent = `Triggering automatic voice readout...`;
+          cdEl.textContent = `00:00:0${demoRemaining}`;
+          joinBtn.classList.add('hidden'); joinBtn.classList.remove('inline-flex');
+          return;
+        }
+
+        const next = findNextClass(now);
+        if (!next) {
+          titleEl.textContent = 'No upcoming class';
+          metaEl.textContent = 'Add a class or enable a schedule toggle.';
+          cdEl.textContent = '--:--:--';
+          joinBtn.classList.add('hidden'); joinBtn.classList.remove('inline-flex');
+          return;
+        }
+
+        const isToday = getDateKey(next.at) === getDateKey(now);
+        titleEl.textContent = next.cls.title;
+        metaEl.textContent = `${isToday ? 'Today' : DAY_NAMES[next.at.getDay()]} at ${fmt12(next.cls.time)} · ${next.cls.duration || 60} min`;
+        cdEl.textContent = fmtCountdown(next.at.getTime() - now.getTime());
+        const url = safeUrl(next.cls.link);
+        if (url) {
+          joinBtn.href = url;
+          joinBtn.classList.remove('hidden'); joinBtn.classList.add('inline-flex');
+        } else {
+          joinBtn.classList.add('hidden'); joinBtn.classList.remove('inline-flex');
+        }
+      }
+
+      // ===== Render Functions =====
+      function renderNav() {
+        const onStudy = state.page === 'study';
+        document.getElementById('pageStudy').classList.toggle('hidden', !onStudy);
+        document.getElementById('pageHealth').classList.toggle('hidden', onStudy);
+
+        document.querySelectorAll('.nav-tab').forEach((b) => {
+          const act = b.dataset.page === state.page;
+          b.className = `nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 ${
+            act ? 'bg-white text-black' : 'text-[#8e8e98] hover:text-white'
+          }`;
+        });
+        document.querySelectorAll('.nav-tab-mobile').forEach((b) => {
+          const act = b.dataset.page === state.page;
+          b.className = `nav-tab-mobile h-11 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
+            act ? 'bg-[#1d1d24] text-white border border-[#2d2d38]' : 'text-[#71717a] border border-transparent'
+          }`;
+        });
+      }
+
+      function renderVoiceStatus() {
+        const dot = document.getElementById('voiceArmedDot');
+        const lbl = document.getElementById('voiceArmedLabel');
+        dot.className = state.voiceArmed ? 'w-2 h-2 rounded-full bg-[#39e65b] live-dot' : 'w-2 h-2 rounded-full bg-[#52525b]';
+        lbl.textContent = state.voiceArmed ? 'Voice On' : 'Muted';
+        document.getElementById('heroPhrasePreview').textContent = `"${state.settings.spokenTemplate || 'The class has started.'}"`;
+        const lead = state.settings.leadMinutes || 0;
+        document.getElementById('leadTimeBadge').textContent = lead === 0 ? 'Alert at start time' : `Alert ${lead} min early`;
+        const armed = state.classes.filter((c) => c.enabled).length;
+        document.getElementById('armedClassesCount').textContent = `${armed} alert${armed === 1 ? '' : 's'} armed`;
+      }
+
+      function renderClasses() {
+        const grid = document.getElementById('classGrid');
+        renderVoiceStatus();
+        if (!state.classes.length) {
+          grid.innerHTML = `<div class="sm:col-span-2 bento-tile p-6 text-center text-xs text-[#71717a]">No classes added yet. Tap <strong>Add Class</strong> to set voice reminders.</div>`;
+          return;
+        }
+        const sorted = [...state.classes].sort((a, b) => a.time.localeCompare(b.time));
+        grid.innerHTML = sorted.map((c) => {
+          const daysHtml = DAY_LABELS.map((lbl, i) => `<span class="text-xs ${c.days.includes(i) ? 'text-white font-semibold' : 'text-[#3c3c48]'}">${lbl}</span>`).join('');
+          const dotColor = c.color || '#ff4f79';
+          const url = safeUrl(c.link);
+          return `
+            <div class="bento-class-tile p-4 flex flex-col justify-between gap-3 ${c.enabled ? '' : 'opacity-55'}">
+              <div class="flex items-start justify-between gap-2">
+                <span class="w-3 h-3 rounded-full mt-1 shrink-0" style="background:${esc(dotColor)};"></span>
+                <label class="oled-switch" aria-label="Toggle alert for ${esc(c.title)}">
+                  <input type="checkbox" data-toggle-class="${esc(c.id)}" ${c.enabled ? 'checked' : ''} />
+                  <span class="oled-switch-track"><span class="oled-switch-thumb"></span></span>
+                </label>
+              </div>
+              <div class="space-y-1">
+                <div class="text-sm font-bold text-white leading-snug break-words">${esc(c.title)}</div>
+                <div class="text-xs text-[#8e8e98] tabular-nums">${esc(fmt12(c.time))} · ${c.duration || 60}m${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="text-[#39e65b] hover:underline">Link</a>` : ''}</div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#1c1c24]">
+                <div class="flex items-center gap-1">${daysHtml}</div>
+                <div class="flex items-center gap-1">
+                  <button data-speak-class="${esc(c.id)}" title="Speak now" class="h-7 px-2 rounded-full btn-dark text-xs font-semibold">▶</button>
+                  <button data-edit-class="${esc(c.id)}" title="Edit" class="w-7 h-7 rounded-full btn-dark flex items-center justify-center text-xs text-[#a1a1aa]">✎</button>
+                  <button data-del-class="${esc(c.id)}" title="Delete" class="w-7 h-7 rounded-full btn-dark flex items-center justify-center text-xs text-[#a1a1aa] hover:text-[#ff6b4a]">×</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-toggle-class]').forEach((el) => {
+          el.addEventListener('change', (e) => {
+            const c = state.classes.find((x) => x.id === e.target.dataset.toggleClass);
+            if (!c) return;
+            c.enabled = e.target.checked;
+            saveState(); renderClasses(); updateHero();
+          });
+        });
+        grid.querySelectorAll('[data-speak-class]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const c = state.classes.find((x) => x.id === b.dataset.speakClass);
+            if (c) fireClassAlert(c, true);
+          });
+        });
+        grid.querySelectorAll('[data-edit-class]').forEach((b) => b.addEventListener('click', () => openClassModal(b.dataset.editClass)));
+        grid.querySelectorAll('[data-del-class]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.classes = state.classes.filter((x) => x.id !== b.dataset.delClass);
+            saveState(); renderClasses(); updateHero();
+            showToast('Class removed');
+          });
+        });
+      }
+
+      function renderTodos() {
+        const total = state.todos.length;
+        const done = state.todos.filter((t) => t.done).length;
+        document.getElementById('todoStats').textContent = `${done} / ${total} done`;
+        document.getElementById('todoProgressBar').style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+
+        document.querySelectorAll('.todo-filter').forEach((b) => {
+          const act = b.dataset.filter === state.todoFilter;
+          b.className = `todo-filter px-2.5 py-1 rounded-lg text-xs font-semibold ${act ? 'bg-white text-black' : 'text-[#8e8e98] hover:text-white'}`;
+        });
+
+        const list = state.todos
+          .filter((t) => state.todoFilter === 'active' ? !t.done : state.todoFilter === 'done' ? t.done : true)
+          .sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : (a.priority === 'high' ? -1 : 1)));
+
+        const el = document.getElementById('todoList');
+        if (!list.length) {
+          el.innerHTML = `<div class="py-6 text-center text-xs text-[#6e6e78]">${total === 0 ? 'Add your first study task.' : 'No tasks in this filter.'}</div>`;
+          return;
+        }
+        el.innerHTML = list.map((t) => `
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#191920] transition-colors">
+            <button data-toggle-todo="${esc(t.id)}" aria-label="Toggle task" class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center border transition-colors ${
+              t.done ? 'bg-[#39e65b] border-[#39e65b] text-[#041d09]' : 'border-[#3c3c48] hover:border-[#39e65b]'
+            }">
+              ${t.done ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm ${t.done ? 'line-through text-[#63636e]' : 'text-[#f4f4f5]'} break-words">${esc(t.text)}</div>
+              <div class="flex items-center gap-2 mt-0.5 text-xs">
+                <span class="text-[#71717a]">${esc(t.category || 'Study')}</span>
+                ${t.priority === 'high' && !t.done ? '<span class="text-[#ff6b4a] font-bold">High</span>' : ''}
+              </div>
+            </div>
+            <button data-del-todo="${esc(t.id)}" aria-label="Delete task" class="w-7 h-7 rounded-lg text-[#63636e] hover:text-[#ff6b4a] flex items-center justify-center">&times;</button>
+          </div>
+        `).join('');
+
+        el.querySelectorAll('[data-toggle-todo]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const t = state.todos.find((x) => x.id === b.dataset.toggleTodo);
+            if (!t) return;
+            t.done = !t.done; saveState(); renderTodos();
+          });
+        });
+        el.querySelectorAll('[data-del-todo]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.todos = state.todos.filter((x) => x.id !== b.dataset.delTodo);
+            saveState(); renderTodos();
+          });
+        });
+      }
+
+      function renderExams() {
+        const el = document.getElementById('examList');
+        if (!state.exams.length) {
+          el.innerHTML = `<div class="py-4 text-center text-xs text-[#6e6e78]">No upcoming exams or deadlines.</div>`;
+          return;
+        }
+        const todayMs = new Date(getDateKey() + 'T00:00:00').getTime();
+        const sorted = [...state.exams].sort((a, b) => a.date.localeCompare(b.date));
+        el.innerHTML = sorted.map((ex) => {
+          const dMs = new Date(ex.date + 'T00:00:00').getTime();
+          const days = Math.round((dMs - todayMs) / 86400000);
+          const badge = days < 0 ? 'Past' : days === 0 ? 'Today' : `${days}d left`;
+          const colorCls = days <= 3 ? 'bg-[#ff5b3a]/20 text-[#ff7d63]' : days <= 7 ? 'bg-[#ff9f1c]/20 text-[#ffb54d]' : 'bg-[#39e65b]/15 text-[#39e65b]';
+          return `
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#18181f] border border-[#23232e]">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-semibold text-white truncate">${esc(ex.title)}</div>
+                <div class="text-xs text-[#71717a] tabular-nums">${esc(ex.date)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums ${colorCls}">${badge}</span>
+                <button data-del-exam="${esc(ex.id)}" aria-label="Delete exam" class="text-[#63636e] hover:text-[#ff6b4a] text-sm px-1">&times;</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        el.querySelectorAll('[data-del-exam]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.exams = state.exams.filter((x) => x.id !== b.dataset.delExam);
+            saveState(); renderExams();
+          });
+        });
+      }
+
+      function renderPomo() {
+        const log = getTodayLog();
+        document.getElementById('pomoStats').textContent = `${log.studyMinutes || 0} min today · ${log.pomoSessions || 0} sessions`;
+        document.getElementById('pomoClock').textContent = `${String(Math.floor(pomoLeft / 60)).padStart(2, '0')}:${String(pomoLeft % 60).padStart(2, '0')}`;
+        document.getElementById('pomoModeLabel').textContent = pomoMode === 'focus' ? 'Focus' : (pomoMode === 'short' ? 'Short break' : 'Long break');
+        const total = POMO_MODES[pomoMode];
+        document.getElementById('pomoRing').style.strokeDashoffset = String(POMO_CIRC * (1 - pomoLeft / total));
+        document.getElementById('pomoToggleBtn').textContent = pomoRunning ? 'Pause' : (pomoMode === 'focus' ? 'Start Focus' : 'Start Break');
+        document.querySelectorAll('.pomo-mode').forEach((b) => {
+          const act = b.dataset.pomoMode === pomoMode;
+          b.className = `pomo-mode px-2.5 py-1 rounded-full text-xs font-semibold ${act ? 'bg-white text-black' : 'text-[#8e8e98] hover:text-white'}`;
+        });
+      }
+
+      function renderHealth() {
+        const log = getTodayLog();
+        const waterMl = log.waterLogs.reduce((s, w) => s + (w.ml || 0), 0);
+        const wGoal = state.waterGoal || 3000;
+        const wPct = Math.min(100, Math.round((waterMl / wGoal) * 100));
+        const rem = Math.max(0, wGoal - waterMl);
+
+        document.getElementById('waterRingProgress').style.strokeDashoffset = String(WATER_CIRC * (1 - wPct / 100));
+        document.getElementById('waterCurrentMl').textContent = `${waterMl.toLocaleString()} ml`;
+        document.getElementById('waterGoalSub').textContent = `Target: ${wGoal.toLocaleString()} ml`;
+        document.getElementById('waterPercent').textContent = `${wPct}%`;
+        document.getElementById('waterStatusHeadline').textContent = rem === 0 ? 'Goal complete!' : `${rem.toLocaleString()} ml left`;
+        document.getElementById('waterReminderToggle').checked = !!state.waterReminderEnabled;
+        document.getElementById('waterReminderInterval').value = String(state.waterReminderInterval || 60);
+
+        // Steps
+        const steps = log.steps || 0;
+        const sGoal = state.stepsGoal || 10000;
+        const sPct = Math.min(100, Math.round((steps / sGoal) * 100));
+        document.getElementById('stepsValue').textContent = steps.toLocaleString();
+        document.getElementById('stepsGoalLabel').textContent = `Goal: ${(sGoal / 1000).toFixed(0)}k`;
+        document.getElementById('stepsPercent').textContent = `${sPct}%`;
+        document.getElementById('stepsRing').style.strokeDashoffset = String(STEPS_CIRC * (1 - sPct / 100));
+
+        // Active
+        const act = log.activeMinutes || 0;
+        document.getElementById('activeMinValue').textContent = `${act}m`;
+        document.getElementById('activeMinBar').style.width = `${Math.min(100, Math.round((act / 45) * 100))}%`;
+        document.getElementById('activeKcalLabel').textContent = `~${act * 7} kcal`;
+
+        // Sleep
+        const sl = Number(log.sleepHours || 0);
+        const q = log.sleepQuality || 'Good';
+        const qPct = { Poor: 45, Fair: 68, Good: 88, Great: 96 }[q] || 80;
+        document.getElementById('sleepValue').textContent = `${sl.toFixed(1)}h`;
+        document.getElementById('sleepQualityLabel').textContent = `Sleep Quality: ${qPct}% (${q})`;
+        document.querySelectorAll('.sleep-q-btn').forEach((b) => {
+          const active = b.dataset.quality === q;
+          b.className = `sleep-q-btn h-7 rounded-lg text-xs font-bold ${active ? 'bg-white text-[#2a58e6]' : 'bg-black/20 text-white/85 hover:bg-black/30'}`;
+        });
+
+        // Energy
+        const eLabels = ['', 'Drained', 'Low', 'Steady', 'Sharp', 'Peak'];
+        const en = log.energy || 3;
+        document.getElementById('energyLabel').textContent = `${eLabels[en]} (${en}/5)`;
+        document.querySelectorAll('.energy-btn').forEach((b) => {
+          const active = parseInt(b.dataset.energy, 10) === en;
+          b.className = `energy-btn h-9 rounded-xl text-xs font-bold tabular-nums ${active ? 'bg-[#39e65b] text-[#041d09]' : 'btn-dark text-[#8e8e98]'}`;
+        });
+
+        // Caffeine
+        const caff = log.caffeine || 0;
+        document.getElementById('caffeineValue').textContent = String(caff);
+        document.getElementById('caffeineNote').textContent = caff >= 4
+          ? 'High intake today — hydrate extra!'
+          : (new Date().getHours() >= 17 && caff >= 2 ? 'Late afternoon — avoid more caffeine' : 'Keep it light after 5 PM');
+
+        // Water Log
+        const wl = document.getElementById('waterLogList');
+        document.getElementById('waterLogCount').textContent = `${log.waterLogs.length} ${log.waterLogs.length === 1 ? 'entry' : 'entries'}`;
+        if (!log.waterLogs.length) {
+          wl.innerHTML = `<div class="py-5 text-center text-xs text-[#6e6e78]">No drinks logged today.</div>`;
+        } else {
+          wl.innerHTML = [...log.waterLogs].reverse().map((w) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#18181f] border border-[#23232d]">
+              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#29b3ff]"></span><span class="text-xs font-bold tabular-nums text-white">+${w.ml} ml</span></div>
+              <div class="flex items-center gap-2"><span class="text-xs text-[#71717a] tabular-nums">${esc(w.ts)}</span><button data-del-water="${esc(w.id)}" class="text-[#63636e] hover:text-[#ff6b4a] px-1">&times;</button></div>
+            </div>
+          `).join('');
+          wl.querySelectorAll('[data-del-water]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const cur = getTodayLog();
+              cur.waterLogs = cur.waterLogs.filter((x) => x.id !== b.dataset.delWater);
+              saveState(); renderHealth();
+            });
+          });
+        }
+
+        renderCapsuleChart();
+      }
+
+      function renderCapsuleChart() {
+        const metric = state.chartMetric || 'water';
+        document.querySelectorAll('.chart-metric-btn').forEach((b) => {
+          const act = b.dataset.metric === metric;
+          b.className = `chart-metric-btn px-3.5 py-1 rounded-full text-xs font-bold transition-colors ${act ? 'bg-white text-black' : 'text-[#8e8e98] hover:text-white'}`;
+        });
+
+        const days = [];
+        const today = new Date();
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(today); d.setDate(today.getDate() - i);
+          const rec = state.history[getDateKey(d)];
+          let val = 0;
+          if (rec) {
+            if (metric === 'water') val = rec.waterLogs.reduce((s, w) => s + (w.ml || 0), 0);
+            else if (metric === 'study') val = rec.studyMinutes || 0;
+            else val = rec.steps || 0;
+          }
+          days.push({ label: DAY_NAMES[d.getDay()].slice(0, 1), full: DAY_NAMES[d.getDay()], val, isToday: i === 0 });
+        }
+
+        const avg = Math.round(days.reduce((s, d) => s + d.val, 0) / 7);
+        const cfg = {
+          water: { title: '7-Day Hydration', sub: `Avg ${avg.toLocaleString()} ml / day`, max: Math.max(state.waterGoal || 3000, ...days.map((d) => d.val), 1000), gradA: '#7ce0ff', gradB: '#0080ff', fmt: (v) => `${(v / 1000).toFixed(1)}L` },
+          study: { title: '7-Day Deep Study', sub: `Avg ${avg} min / day`, max: Math.max(120, ...days.map((d) => d.val)), gradA: '#8bff9f', gradB: '#16c943', fmt: (v) => `${v}m` },
+          steps: { title: '7-Day Steps', sub: `Avg ${avg.toLocaleString()} steps / day`, max: Math.max(state.stepsGoal || 10000, ...days.map((d) => d.val)), gradA: '#ffd26a', gradB: '#ff8a00', fmt: (v) => `${(v / 1000).toFixed(1)}k` }
+        }[metric];
+
+        document.getElementById('capsuleChartTitle').textContent = cfg.title;
+        document.getElementById('capsuleChartSub').textContent = cfg.sub;
+
+        const w = 560, h = 160, trackH = 110, trackW = 24, topY = 22;
+        const colW = w / 7;
+        const bars = days.map((d, i) => {
+          const cx = i * colW + colW / 2;
+          const x = cx - trackW / 2;
+          const fillH = d.val > 0 ? Math.max(16, Math.round((d.val / cfg.max) * trackH)) : 0;
+          const fy = topY + trackH - fillH;
+          return `
+            <g>
+              <rect x="${x}" y="${topY}" width="${trackW}" height="${trackH}" rx="12" fill="#1b1b22" />
+              ${fillH > 0 ? `<rect x="${x}" y="${fy}" width="${trackW}" height="${fillH}" rx="12" fill="url(#capGrad-${metric})" />` : ''}
+              <text x="${cx}" y="15" text-anchor="middle" fill="${d.isToday ? '#ffffff' : '#8e8e98'}" font-size="12" font-weight="${d.isToday ? '700' : '500'}">${cfg.fmt(d.val)}</text>
+              <text x="${cx}" y="${h - 6}" text-anchor="middle" fill="${d.isToday ? '#ffffff' : '#71717a'}" font-size="12" font-weight="${d.isToday ? '700' : '500'}">${d.label}</text>
+            </g>
+          `;
+        }).join('');
+
+        document.getElementById('capsuleChart').innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto" role="img" aria-label="${cfg.title} capsule bar chart">
+            <defs>
+              <linearGradient id="capGrad-${metric}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${cfg.gradA}" />
+                <stop offset="100%" stop-color="${cfg.gradB}" />
+              </linearGradient>
+            </defs>
+            ${bars}
+          </svg>
+        `;
+      }
+
+      // ===== Modals =====
+      function renderColorPicker() {
+        const el = document.getElementById('classColorPicker');
+        el.innerHTML = CLASS_COLORS.map((col) => `
+          <button type="button" data-color="${col}" aria-label="Color ${col}" class="w-7 h-7 rounded-full transition-transform ${editingColor === col ? 'ring-2 ring-white ring-offset-2 ring-offset-[#111114] scale-110' : ''}" style="background:${col};"></button>
+        `).join('');
+        el.querySelectorAll('button').forEach((b) => {
+          b.addEventListener('click', () => { editingColor = b.dataset.color; renderColorPicker(); });
+        });
+      }
+
+      function renderDaysPicker() {
+        const el = document.getElementById('classDaysPicker');
+        el.innerHTML = DAY_LABELS.map((lbl, i) => `
+          <button type="button" data-day="${i}" class="h-9 rounded-xl text-xs font-bold ${editingDays.includes(i) ? 'bg-white text-black' : 'btn-dark text-[#8e8e98]'}">${lbl}</button>
+        `).join('');
+        el.querySelectorAll('button').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.dataset.day, 10);
+            if (editingDays.includes(idx)) {
+              if (editingDays.length > 1) editingDays = editingDays.filter((d) => d !== idx);
+            } else editingDays = [...editingDays, idx].sort();
+            renderDaysPicker();
+          });
+        });
+      }
+
+      function openClassModal(editId = null) {
+        const modal = document.getElementById('classModal');
+        if (editId) {
+          const c = state.classes.find((x) => x.id === editId);
+          if (!c) return;
+          document.getElementById('classModalHeading').textContent = 'Edit Class';
+          document.getElementById('classIdInput').value = c.id;
+          document.getElementById('classTitleInput').value = c.title;
+          document.getElementById('classTimeInput').value = c.time;
+          document.getElementById('classDurationInput').value = c.duration || 60;
+          document.getElementById('classLinkInput').value = c.link || '';
+          document.getElementById('classCustomPhraseInput').value = c.customPhrase || '';
+          editingDays = [...(c.days || [1, 2, 3, 4, 5])];
+          editingColor = c.color || CLASS_COLORS[0];
+        } else {
+          document.getElementById('classModalHeading').textContent = 'Add Online Class';
+          document.getElementById('classIdInput').value = '';
+          document.getElementById('classTitleInput').value = '';
+          const soon = new Date(Date.now() + 10 * 60000);
+          document.getElementById('classTimeInput').value = `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`;
+          document.getElementById('classDurationInput').value = 60;
+          document.getElementById('classLinkInput').value = '';
+          document.getElementById('classCustomPhraseInput').value = '';
+          editingDays = [new Date().getDay()];
+          editingColor = CLASS_COLORS[state.classes.length % CLASS_COLORS.length];
+        }
+        renderColorPicker(); renderDaysPicker();
+        modal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('classTitleInput').focus(), 40);
+      }
+
+      function closeClassModal() { document.getElementById('classModal').classList.add('hidden'); }
+
+      function openSettingsModal() {
+        populateVoices();
+        document.getElementById('spokenTemplateInput').value = state.settings.spokenTemplate || 'The class has started.';
+        document.getElementById('leadMinutesSelect').value = String(state.settings.leadMinutes || 0);
+        document.getElementById('repeatCountSelect').value = String(state.settings.repeatCount || 1);
+        document.getElementById('rateSlider').value = String(state.settings.rate || 1);
+        document.getElementById('rateLabel').textContent = `${Number(state.settings.rate || 1).toFixed(2).replace(/\.00$/, '.0')}x`;
+        document.getElementById('pitchSlider').value = String(state.settings.pitch || 1);
+        document.getElementById('pitchLabel').textContent = Number(state.settings.pitch || 1).toFixed(1);
+        document.getElementById('volumeSlider').value = String(state.settings.volume || 1);
+        document.getElementById('volumeLabel').textContent = `${Math.round((state.settings.volume || 1) * 100)}%`;
+        document.getElementById('chimeToggle').checked = state.settings.chime !== false;
+        document.getElementById('smartVoiceTipToggle').checked = state.settings.smartVoiceTips !== false;
+        updateNotifUI();
+        document.getElementById('settingsModal').classList.remove('hidden');
+      }
+
+      function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+      function updateNotifUI() {
+        const b = document.getElementById('requestNotifBtn');
+        const t = document.getElementById('notifStatusText');
+        if (!('Notification' in window)) { b.textContent = 'N/A'; b.disabled = true; t.textContent = 'Unavailable here'; return; }
+        if (Notification.permission === 'granted') { b.textContent = 'Enabled'; t.textContent = 'System banners active'; }
+        else if (Notification.permission === 'denied') { b.textContent = 'Blocked'; t.textContent = 'Allow in site settings'; }
+        else { b.textContent = 'Enable'; t.textContent = 'Extra backup alert'; }
+      }
+
+      function addWater(ml) {
+        if (!ml || ml <= 0) return;
+        const log = getTodayLog();
+        log.waterLogs.push({ id: uid('w'), ml: Math.round(ml), ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) });
+        state.lastWaterReminderAt = Date.now();
+        saveState(); renderHealth();
+        showToast(`Logged +${Math.round(ml)} ml water`);
+      }
+
+      // ===== Event Listeners =====
+      document.querySelectorAll('.nav-tab, .nav-tab-mobile').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.page = b.dataset.page; saveState(); renderNav();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      document.getElementById('voiceArmedBtn').addEventListener('click', () => {
+        state.voiceArmed = !state.voiceArmed; saveState(); renderVoiceStatus();
+        showToast(state.voiceArmed ? 'Voice alerts armed' : 'Voice alerts muted');
+      });
+
+      document.getElementById('testVoiceBtn').addEventListener('click', () => {
+        const txt = (state.settings.spokenTemplate || 'The class has started.').replace(/\{class\}/gi, 'Online class');
+        speak(txt, { repeat: 1 });
+        showToast(`Speaking: "${txt}"`);
+      });
+
+      document.getElementById('demoAlertBtn').addEventListener('click', () => {
+        if (demoTimer) {
+          clearInterval(demoTimer); demoTimer = null; demoRemaining = 0;
+          document.getElementById('demoAlertLabel').textContent = '5s Demo';
+          updateHero(); return;
+        }
+        demoRemaining = 5;
+        document.getElementById('demoAlertLabel').textContent = 'Cancel';
+        updateHero();
+        demoTimer = setInterval(() => {
+          demoRemaining -= 1;
+          if (demoRemaining <= 0) {
+            clearInterval(demoTimer); demoTimer = null;
+            document.getElementById('demoAlertLabel').textContent = '5s Demo';
+            const next = findNextClass();
+            fireClassAlert(next ? next.cls : { id: 'demo', title: 'Online Class', link: '', customPhrase: '' }, true);
+          }
+          updateHero();
+        }, 1000);
+      });
+
+      document.getElementById('alertRepeatBtn').addEventListener('click', () => { if (activeAlert) speak(activeAlert.phrase, { repeat: 1 }); });
+      document.getElementById('alertSnoozeBtn').addEventListener('click', () => {
+        if (activeAlert) { snoozedAlert = { cls: activeAlert.cls, triggerAt: Date.now() + 5 * 60000 }; showToast('Snoozed 5 min'); }
+        document.getElementById('alertBanner').classList.add('hidden');
+      });
+      document.getElementById('alertDismissBtn').addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        setSpeakingUI(false); activeAlert = null;
+        document.getElementById('alertBanner').classList.add('hidden');
+      });
+
+      // Pomodoro
+      document.querySelectorAll('.pomo-mode').forEach((b) => {
+        b.addEventListener('click', () => {
+          clearInterval(pomoInterval); pomoRunning = false;
+          pomoMode = b.dataset.pomoMode; pomoLeft = POMO_MODES[pomoMode];
+          renderPomo();
+        });
+      });
+      document.getElementById('pomoToggleBtn').addEventListener('click', () => {
+        if (pomoRunning) {
+          clearInterval(pomoInterval); pomoRunning = false; renderPomo(); return;
+        }
+        pomoRunning = true; renderPomo();
+        pomoInterval = setInterval(() => {
+          pomoLeft -= 1;
+          if (pomoLeft <= 0) {
+            clearInterval(pomoInterval); pomoRunning = false;
+            if (pomoMode === 'focus') {
+              const log = getTodayLog();
+              log.studyMinutes = (log.studyMinutes || 0) + 25;
+              log.pomoSessions = (log.pomoSessions || 0) + 1;
+              saveState();
+              speak('Focus session complete. Take a five minute break and drink some water.', { repeat: 1 });
+              showToast('Focus complete (+25m logged!)');
+              pomoMode = 'short'; pomoLeft = POMO_MODES.short;
+            } else {
+              speak('Break over. Ready to focus again.', { repeat: 1 });
+              showToast('Break complete!');
+              pomoMode = 'focus'; pomoLeft = POMO_MODES.focus;
+            }
+            renderCapsuleChart();
+          }
+          renderPomo();
+        }, 1000);
+      });
+      document.getElementById('pomoResetBtn').addEventListener('click', () => {
+        clearInterval(pomoInterval); pomoRunning = false; pomoLeft = POMO_MODES[pomoMode]; renderPomo();
+      });
+
+      // Classes modal
+      document.getElementById('openAddClassBtn').addEventListener('click', () => openClassModal());
+      document.getElementById('closeClassModalBtn').addEventListener('click', closeClassModal);
+      document.getElementById('cancelClassBtn').addEventListener('click', closeClassModal);
+      document.getElementById('classModal').addEventListener('click', (e) => { if (e.target.id === 'classModal') closeClassModal(); });
+      document.getElementById('classForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('classIdInput').value;
+        const title = document.getElementById('classTitleInput').value.trim();
+        const time = document.getElementById('classTimeInput').value;
+        const duration = Math.max(10, parseInt(document.getElementById('classDurationInput').value, 10) || 60);
+        const link = document.getElementById('classLinkInput').value.trim();
+        const customPhrase = document.getElementById('classCustomPhraseInput').value.trim();
+        if (!title || !time) return;
+        if (id) {
+          const ex = state.classes.find((c) => c.id === id);
+          if (ex) Object.assign(ex, { title, time, duration, days: [...editingDays], color: editingColor, link, customPhrase });
+          showToast('Class updated');
+        } else {
+          state.classes.push({ id: uid('c'), title, time, duration, days: [...editingDays], color: editingColor, link, customPhrase, enabled: true });
+          showToast('Class added');
+        }
+        saveState(); closeClassModal(); renderClasses(); updateHero();
+      });
+
+      // To-Do
+      document.getElementById('todoForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('todoInput');
+        const text = inp.value.trim(); if (!text) return;
+        state.todos.unshift({ id: uid('t'), text, category: document.getElementById('todoCategory').value, priority: document.getElementById('todoPriority').value, done: false });
+        inp.value = ''; saveState(); renderTodos();
+      });
+      document.querySelectorAll('.todo-filter').forEach((b) => b.addEventListener('click', () => { state.todoFilter = b.dataset.filter; saveState(); renderTodos(); }));
+      document.getElementById('clearDoneBtn').addEventListener('click', () => {
+        state.todos = state.todos.filter((t) => !t.done); saveState(); renderTodos();
+      });
+
+      // Exams
+      document.getElementById('examDateInput').value = addDaysKey(7);
+      document.getElementById('examForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('examTitleInput').value.trim();
+        const date = document.getElementById('examDateInput').value;
+        if (!title || !date) return;
+        state.exams.push({ id: uid('e'), title, date });
+        document.getElementById('examTitleInput').value = '';
+        saveState(); renderExams();
+        showToast('Deadline added');
+      });
+
+      // Study Notes
+      const notesEl = document.getElementById('studyNotes');
+      notesEl.value = state.notes || '';
+      notesEl.addEventListener('input', () => {
+        state.notes = notesEl.value;
+        saveState();
+        document.getElementById('notesSavedLabel').textContent = 'Saved just now';
+      });
+      document.getElementById('clearNotesBtn').addEventListener('click', () => {
+        state.notes = ''; notesEl.value = ''; saveState();
+      });
+
+      // Water & Health
+      document.querySelectorAll('.water-add-btn').forEach((b) => b.addEventListener('click', () => addWater(parseInt(b.dataset.water, 10))));
+      document.getElementById('customWaterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('customWaterInput');
+        const v = parseInt(inp.value, 10);
+        if (v > 0) { addWater(v); inp.value = ''; }
+      });
+      document.getElementById('undoWaterBtn').addEventListener('click', () => {
+        const log = getTodayLog();
+        if (!log.waterLogs.length) return;
+        const r = log.waterLogs.pop(); saveState(); renderHealth();
+        showToast(`Undid +${r.ml} ml`);
+      });
+      document.getElementById('waterReminderToggle').addEventListener('change', (e) => {
+        state.waterReminderEnabled = e.target.checked;
+        state.lastWaterReminderAt = Date.now();
+        saveState();
+        showToast(e.target.checked ? 'Water voice reminders on' : 'Water voice reminders off');
+      });
+      document.getElementById('waterReminderInterval').addEventListener('change', (e) => {
+        state.waterReminderInterval = parseInt(e.target.value, 10) || 60;
+        state.lastWaterReminderAt = Date.now(); saveState();
+      });
+      document.getElementById('testWaterVoiceBtn').addEventListener('click', () => {
+        speak('Time to drink a glass of water.', { repeat: 1 });
+        showToast('Speaking water reminder');
+      });
+
+      document.getElementById('editWaterGoalBtn').addEventListener('click', () => {
+        document.getElementById('waterGoalInput').value = String(state.waterGoal || 3000);
+        document.getElementById('waterGoalModal').classList.remove('hidden');
+      });
+      document.getElementById('cancelGoalBtn').addEventListener('click', () => document.getElementById('waterGoalModal').classList.add('hidden'));
+      document.querySelectorAll('.goal-preset').forEach((b) => b.addEventListener('click', () => { document.getElementById('waterGoalInput').value = b.dataset.goal; }));
+      document.getElementById('waterGoalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v = parseInt(document.getElementById('waterGoalInput').value, 10);
+        if (v >= 500 && v <= 8000) { state.waterGoal = v; saveState(); renderHealth(); }
+        document.getElementById('waterGoalModal').classList.add('hidden');
+      });
+
+      document.querySelectorAll('.steps-btn').forEach((b) => b.addEventListener('click', () => {
+        const log = getTodayLog(); log.steps = Math.max(0, (log.steps || 0) + parseInt(b.dataset.steps, 10));
+        saveState(); renderHealth();
+      }));
+      document.querySelectorAll('.active-btn').forEach((b) => b.addEventListener('click', () => {
+        const log = getTodayLog(); log.activeMinutes = Math.max(0, (log.activeMinutes || 0) + parseInt(b.dataset.active, 10));
+        saveState(); renderHealth();
+      }));
+      document.getElementById('sleepMinusBtn').addEventListener('click', () => {
+        const log = getTodayLog(); log.sleepHours = Math.max(0, Math.round(((log.sleepHours || 0) - 0.5) * 10) / 10);
+        saveState(); renderHealth();
+      });
+      document.getElementById('sleepPlusBtn').addEventListener('click', () => {
+        const log = getTodayLog(); log.sleepHours = Math.min(14, Math.round(((log.sleepHours || 0) + 0.5) * 10) / 10);
+        saveState(); renderHealth();
+      });
+      document.querySelectorAll('.sleep-q-btn').forEach((b) => b.addEventListener('click', () => {
+        getTodayLog().sleepQuality = b.dataset.quality; saveState(); renderHealth();
+      }));
+      document.querySelectorAll('.energy-btn').forEach((b) => b.addEventListener('click', () => {
+        getTodayLog().energy = parseInt(b.dataset.energy, 10); saveState(); renderHealth();
+      }));
+      document.getElementById('caffMinusBtn').addEventListener('click', () => {
+        const log = getTodayLog(); log.caffeine = Math.max(0, (log.caffeine || 0) - 1); saveState(); renderHealth();
+      });
+      document.getElementById('caffPlusBtn').addEventListener('click', () => {
+        const log = getTodayLog(); log.caffeine = Math.min(12, (log.caffeine || 0) + 1); saveState(); renderHealth();
+      });
+      document.querySelectorAll('.chart-metric-btn').forEach((b) => b.addEventListener('click', () => {
+        state.chartMetric = b.dataset.metric; saveState(); renderCapsuleChart();
+      }));
+
+      // Eye break
+      document.getElementById('eyeBreakBtn').addEventListener('click', () => {
+        const lbl = document.getElementById('eyeBreakText');
+        if (eyeTimer) { clearInterval(eyeTimer); eyeTimer = null; lbl.textContent = 'Start'; return; }
+        eyeLeft = 20; lbl.textContent = '20s';
+        speak('Look twenty feet away for twenty seconds.', { repeat: 1 });
+        eyeTimer = setInterval(() => {
+          eyeLeft -= 1;
+          if (eyeLeft <= 0) {
+            clearInterval(eyeTimer); eyeTimer = null; lbl.textContent = 'Start';
+            speak('Eye break complete.', { repeat: 1 });
+            showToast('20s eye break complete');
+          } else lbl.textContent = `${eyeLeft}s`;
+        }, 1000);
+      });
+
+      // Posture cue
+      document.getElementById('postureCueBtn').addEventListener('click', () => {
+        speak('Sit up tall, relax your shoulders, unclench your jaw, and take one deep breath.', { repeat: 1 });
+        showToast('Posture check spoken');
+      });
+
+      // Box breathing
+      const BREATH_PHASES = [
+        { name: 'Inhale', scale: 1.38 },
+        { name: 'Hold', scale: 1.38 },
+        { name: 'Exhale', scale: 0.85 },
+        { name: 'Hold', scale: 0.85 }
+      ];
+      function stopBreath() {
+        clearInterval(breathTimer); breathTimer = null; breathRunning = false;
+        document.getElementById('breathToggleBtn').textContent = 'Start';
+        document.getElementById('breathPhase').textContent = 'Ready';
+        document.getElementById('breathCount').textContent = '4';
+        document.getElementById('breathOrb').style.transform = 'scale(1)';
+      }
+      document.getElementById('openBreathBtn').addEventListener('click', () => document.getElementById('breathModal').classList.remove('hidden'));
+      document.getElementById('closeBreathBtn').addEventListener('click', () => { stopBreath(); document.getElementById('breathModal').classList.add('hidden'); });
+      document.getElementById('breathToggleBtn').addEventListener('click', () => {
+        if (breathRunning) { stopBreath(); return; }
+        breathRunning = true; breathIdx = 0; breathSec = 4;
+        document.getElementById('breathToggleBtn').textContent = 'Stop';
+        const applyPhase = () => {
+          const ph = BREATH_PHASES[breathIdx];
+          document.getElementById('breathPhase').textContent = ph.name;
+          document.getElementById('breathCount').textContent = String(breathSec);
+          document.getElementById('breathOrb').style.transform = `scale(${ph.scale})`;
+          speak(ph.name, { repeat: 1, chime: false });
+        };
+        applyPhase();
+        breathTimer = setInterval(() => {
+          breathSec -= 1;
+          if (breathSec <= 0) {
+            breathIdx = (breathIdx + 1) % 4;
+            breathSec = 4;
+            applyPhase();
+          } else {
+            document.getElementById('breathCount').textContent = String(breathSec);
+          }
+        }, 1000);
+      });
+
+      document.getElementById('resetTodayHealthBtn').addEventListener('click', () => {
+        state.history[getDateKey()] = { waterLogs: [], studyMinutes: 0, pomoSessions: 0, steps: 0, sleepHours: 0, sleepQuality: 'Fair', activeMinutes: 0, energy: 3, caffeine: 0 };
+        saveState(); renderHealth(); renderPomo();
+        showToast("Today's health logs reset");
+      });
+
+      // Settings Modal
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettingsModal(); });
+      document.querySelectorAll('.tpl-chip').forEach((c) => c.addEventListener('click', () => { document.getElementById('spokenTemplateInput').value = c.dataset.template; }));
+      document.getElementById('rateSlider').addEventListener('input', (e) => { document.getElementById('rateLabel').textContent = `${Number(e.target.value).toFixed(2).replace(/\.00$/, '.0')}x`; });
+      document.getElementById('pitchSlider').addEventListener('input', (e) => { document.getElementById('pitchLabel').textContent = Number(e.target.value).toFixed(1); });
+      document.getElementById('volumeSlider').addEventListener('input', (e) => { document.getElementById('volumeLabel').textContent = `${Math.round(Number(e.target.value) * 100)}%`; });
+      document.getElementById('settingsTestBtn').addEventListener('click', () => {
+        const prev = { ...state.settings };
+        state.settings.rate = parseFloat(document.getElementById('rateSlider').value) || 1;
+        state.settings.pitch = parseFloat(document.getElementById('pitchSlider').value) || 1;
+        state.settings.volume = parseFloat(document.getElementById('volumeSlider').value) || 1;
+        state.settings.chime = document.getElementById('chimeToggle').checked;
+        state.settings.voiceURI = document.getElementById('voiceSelect').value;
+        const tpl = document.getElementById('spokenTemplateInput').value.trim() || 'The class has started.';
+        speak(tpl.replace(/\{class\}/gi, 'Data Structures'), { repeat: 1 });
+        state.settings = prev;
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.settings.spokenTemplate = document.getElementById('spokenTemplateInput').value.trim() || 'The class has started.';
+        state.settings.leadMinutes = parseInt(document.getElementById('leadMinutesSelect').value, 10) || 0;
+        state.settings.repeatCount = parseInt(document.getElementById('repeatCountSelect').value, 10) || 1;
+        state.settings.voiceURI = document.getElementById('voiceSelect').value;
+        state.settings.rate = parseFloat(document.getElementById('rateSlider').value) || 1;
+        state.settings.pitch = parseFloat(document.getElementById('pitchSlider').value) || 1;
+        state.settings.volume = parseFloat(document.getElementById('volumeSlider').value) || 1;
+        state.settings.chime = document.getElementById('chimeToggle').checked;
+        state.settings.smartVoiceTips = document.getElementById('smartVoiceTipToggle').checked;
+        saveState(); renderVoiceStatus(); closeSettingsModal();
+        showToast('Settings saved');
+      });
+      document.getElementById('requestNotifBtn').addEventListener('click', () => {
+        if ('Notification' in window) Notification.requestPermission().then(updateNotifUI).catch(() => {});
+      });
+
+      // Export / Import JSON backup
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `cadence-backup-${getDateKey()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('Backup exported');
+      });
+      document.getElementById('importBackupInput').addEventListener('change', (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (parsed && typeof parsed === 'object') {
+              state = { ...buildDefaultState(), ...parsed };
+              saveState();
+              renderNav(); renderClasses(); renderTodos(); renderExams(); renderPomo(); renderHealth(); renderSmartEngine();
+              notesEl.value = state.notes || '';
+              showToast('Backup restored!');
+              closeSettingsModal();
+            }
+          } catch (err) { showToast('Invalid backup file'); }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // ===== Smart Engine (100% On-Device) =====
+      let currentSmartAction = null;
+
+      function getHydrationPace() {
+        const log = getTodayLog();
+        const baseGoal = state.waterGoal || 3000;
+        const activeBonus = Math.round(((log.activeMinutes || 0) / 15) * 150);
+        const caffeineBonus = Math.max(0, (log.caffeine || 0) - 2) * 200;
+        const adjustedGoal = baseGoal + activeBonus + caffeineBonus;
+        const intake = log.waterLogs.reduce((s, w) => s + (w.ml || 0), 0);
+
+        const now = new Date();
+        const hr = now.getHours() + now.getMinutes() / 60;
+        const dayFrac = Math.min(1, Math.max(0.08, (hr - 7) / 15)); // 7 AM -> 10 PM hydration window
+        const expectedByNow = Math.round(adjustedGoal * dayFrac);
+        const deficit = expectedByNow - intake;
+
+        let status = 'On Pace';
+        if (intake >= adjustedGoal) status = 'Goal Hit';
+        else if (deficit <= -250) status = 'Ahead';
+        else if (deficit >= 300) status = 'Behind';
+
+        return { baseGoal, adjustedGoal, activeBonus, caffeineBonus, intake, expectedByNow, deficit, status };
+      }
+
+      function findNextClassGap() {
+        const now = new Date();
+        const day = now.getDay();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const todayClasses = state.classes
+          .filter((c) => c.enabled && c.days.includes(day) && c.time)
+          .map((c) => {
+            const [h, m] = c.time.split(':').map((n) => parseInt(n, 10));
+            const start = h * 60 + m;
+            return { ...c, start, end: start + (c.duration || 60) };
+          })
+          .sort((a, b) => a.start - b.start);
+
+        const upcoming = todayClasses.find((c) => c.start > nowMin);
+        if (upcoming) {
+          const gap = upcoming.start - nowMin;
+          return { type: 'before', minutes: gap, target: upcoming.title };
+        }
+        for (let i = 0; i < todayClasses.length - 1; i++) {
+          const gap = todayClasses[i + 1].start - todayClasses[i].end;
+          if (gap >= 15 && todayClasses[i + 1].start > nowMin) {
+            return { type: 'between', minutes: gap, target: todayClasses[i + 1].title };
+          }
+        }
+        return { type: 'free', minutes: 90, target: 'Open study block' };
+      }
+
+      function getNearestExam() {
+        if (!state.exams.length) return null;
+        const todayMs = new Date(getDateKey() + 'T00:00:00').getTime();
+        const future = state.exams
+          .map((ex) => ({ ...ex, days: Math.round((new Date(ex.date + 'T00:00:00').getTime() - todayMs) / 86400000) }))
+          .filter((ex) => ex.days >= 0)
+          .sort((a, b) => a.days - b.days);
+        return future[0] || null;
+      }
+
+      function computeReadiness() {
+        const log = getTodayLog();
+        const pace = getHydrationPace();
+        const wScore = Math.min(1, pace.intake / Math.max(1, pace.adjustedGoal)) * 28;
+        const sHours = Math.min(1, (log.sleepHours || 0) / 8);
+        const sQual = { Poor: 0.55, Fair: 0.78, Good: 0.94, Great: 1.0 }[log.sleepQuality || 'Good'] || 0.85;
+        const slScore = sHours * sQual * 30;
+        const stScore = Math.min(1, (log.steps || 0) / (state.stepsGoal || 10000)) * 14;
+        const acScore = Math.min(1, (log.activeMinutes || 0) / 45) * 12;
+        const enScore = ((log.energy || 3) / 5) * 16;
+        const caffPenalty = Math.max(0, (log.caffeine || 0) - 3) * 5;
+        const score = Math.max(15, Math.min(100, Math.round(wScore + slScore + stScore + acScore + enScore - caffPenalty)));
+        const label = score >= 78 ? 'Peak' : score >= 55 ? 'Steady' : 'Recharge';
+        const color = score >= 78 ? '#39e65b' : score >= 55 ? '#2dd4bf' : '#ff9f1c';
+        return { score, label, color };
+      }
+
+      function renderSmartEngine() {
+        const rEl = document.getElementById('readinessScore');
+        if (!rEl) return;
+
+        const r = computeReadiness();
+        const pace = getHydrationPace();
+        const gap = findNextClassGap();
+        const exam = getNearestExam();
+        const openTasks = state.todos.filter((t) => !t.done);
+        const highTasks = openTasks.filter((t) => t.priority === 'high');
+
+        rEl.textContent = String(r.score);
+        const ring = document.getElementById('readinessRing');
+        ring.style.stroke = r.color;
+        ring.style.strokeDashoffset = String(163.36 * (1 - r.score / 100));
+
+        const lbl = document.getElementById('readinessLabel');
+        lbl.textContent = r.label;
+        lbl.style.color = r.color;
+        lbl.style.background = `${r.color}22`;
+
+        // Determine headline & single best action
+        let headline = '';
+        if (pace.deficit >= 450) {
+          headline = `Hydration is ${pace.deficit} ml behind pace — grab 250–500 ml before studying.`;
+          currentSmartAction = { label: '+250 ml Water', run: () => { addWater(250); renderSmartEngine(); } };
+        } else if (gap.minutes >= 25 && openTasks.length > 0) {
+          const top = highTasks[0] || openTasks[0];
+          headline = `${gap.minutes}m open before ${gap.target} — ideal for a 25m focus sprint on "${top.text.slice(0, 38)}".`;
+          currentSmartAction = {
+            label: 'Start 25m Focus',
+            run: () => {
+              state.page = 'study'; renderNav();
+              if (!pomoRunning) { pomoMode = 'focus'; pomoLeft = POMO_MODES.focus; document.getElementById('pomoToggleBtn').click(); }
+            }
+          };
+        } else if (exam && exam.days <= 5) {
+          headline = `${exam.title} is in ${exam.days === 0 ? 'today' : exam.days + ' days'} — prioritize 45–60 min revision today.`;
+          currentSmartAction = { label: 'Start 25m Focus', run: () => { if (!pomoRunning) document.getElementById('pomoToggleBtn').click(); } };
+        } else if (r.score < 50) {
+          headline = `Low readiness (${r.score}) — take a 20s eye break, hydrate, and reset shoulders.`;
+          currentSmartAction = { label: '20s Eye Break', run: () => { state.page = 'health'; renderNav(); document.getElementById('eyeBreakBtn').click(); } };
+        } else {
+          headline = `Great rhythm (${r.label}) — keep stacking water and short focus blocks.`;
+          currentSmartAction = { label: 'Log +250 ml', run: () => { addWater(250); renderSmartEngine(); } };
+        }
+
+        document.getElementById('smartHeadline').textContent = headline;
+        document.getElementById('smartActionBtn').textContent = currentSmartAction.label;
+
+        // 3 adaptive insight cards
+        const gapCard = {
+          k: 'Schedule Gap',
+          v: gap.type === 'free' ? 'Open block now' : `${gap.minutes}m free`,
+          s: gap.type === 'free' ? 'Good time for deep work' : `Before ${gap.target}`,
+          c: '#ff7050'
+        };
+        const waterCard = {
+          k: 'Hydration Pace',
+          v: pace.status,
+          s: pace.intake >= pace.adjustedGoal ? `${pace.intake} ml complete` : (pace.deficit > 0 ? `${pace.deficit} ml behind` : `${Math.abs(pace.deficit)} ml ahead`),
+          c: '#29b3ff'
+        };
+        const examCard = exam
+          ? { k: 'Top Priority', v: exam.days === 0 ? 'Exam Today' : `${exam.days}d left`, s: exam.title, c: '#ff9f1c' }
+          : { k: 'Study Queue', v: `${openTasks.length} open`, s: highTasks.length ? `${highTasks.length} high priority` : 'All caught up', c: '#39e65b' };
+
+        document.getElementById('smartInsightsRow').innerHTML = [gapCard, waterCard, examCard].map((item) => `
+          <div class="rounded-2xl bg-black/35 border border-[#22292d] px-3.5 py-2.5 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-[#8e8e98]">${esc(item.k)}</span>
+              <span class="text-xs font-extrabold tabular-nums" style="color:${item.c};">${esc(item.v)}</span>
+            </div>
+            <div class="text-xs text-[#e4e4e7] font-medium truncate mt-0.5">${esc(item.s)}</div>
+          </div>
+        `).join('');
+
+        // Update Page 2 Hydration Pace Strip
+        const badgeEl = document.getElementById('smartPaceBadge');
+        const txtEl = document.getElementById('smartPaceText');
+        const adjEl = document.getElementById('smartAdjGoalText');
+        if (badgeEl && txtEl && adjEl) {
+          badgeEl.textContent = pace.status;
+          badgeEl.style.color = pace.status === 'Behind' ? '#ff9f1c' : (pace.status === 'Goal Hit' ? '#39e65b' : '#2dd4bf');
+          badgeEl.style.background = `${badgeEl.style.color}22`;
+          txtEl.textContent = pace.intake >= pace.adjustedGoal
+            ? `Target reached! Readiness score is ${r.score}/100.`
+            : pace.deficit > 0
+              ? `Expected ${pace.expectedByNow.toLocaleString()} ml by now (${pace.deficit.toLocaleString()} ml behind). Drink a glass soon.`
+              : `Nice pace — ${Math.abs(pace.deficit).toLocaleString()} ml ahead of schedule.`;
+          const extras = [];
+          if (pace.activeBonus > 0) extras.push(`+${pace.activeBonus} active`);
+          if (pace.caffeineBonus > 0) extras.push(`+${pace.caffeineBonus} caffeine`);
+          adjEl.textContent = `Smart goal: ${pace.adjustedGoal.toLocaleString()} ml${extras.length ? ` (${extras.join(', ')})` : ''}`;
+        }
+      }
+
+      function speakDailyBriefing() {
+        const next = findNextClass();
+        const r = computeReadiness();
+        const pace = getHydrationPace();
+        const openTasks = state.todos.filter((t) => !t.done).length;
+        const exam = getNearestExam();
+
+        const parts = [`Your readiness score is ${r.score}, rated ${r.label}.`];
+        if (next) {
+          const mins = Math.max(0, Math.round((next.at.getTime() - Date.now()) / 60000));
+          parts.push(`Your next class is ${next.cls.title}, in ${mins < 60 ? mins + ' minutes' : Math.round(mins / 60) + ' hours'}.`);
+        }
+        parts.push(`You have ${openTasks} open task${openTasks === 1 ? '' : 's'}.`);
+        if (exam) parts.push(`${exam.title} is in ${exam.days} day${exam.days === 1 ? '' : 's'}.`);
+        if (pace.deficit >= 250) parts.push(`You are ${pace.deficit} milliliters behind on water. Take a sip soon.`);
+        else parts.push(`Your hydration is on pace.`);
+
+        const msg = parts.join(' ');
+        speak(msg, { repeat: 1 });
+        showToast('Speaking Smart Briefing');
+      }
+
+      function parseTimeFromText(txt) {
+        const m24 = txt.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        if (m24) return `${String(m24[1]).padStart(2, '0')}:${m24[2]}`;
+        const m12 = txt.match(/\b(1[0-2]|0?\d)(?::([0-5]\d))?\s*(am|pm)\b/i);
+        if (m12) {
+          let h = parseInt(m12[1], 10);
+          const mn = m12[2] || '00';
+          const ap = m12[3].toLowerCase();
+          if (ap === 'pm' && h < 12) h += 12;
+          if (ap === 'am' && h === 12) h = 0;
+          return `${String(h).padStart(2, '0')}:${mn}`;
+        }
+        return '';
+      }
+
+      function runSmartCommand(raw) {
+        const txt = raw.trim();
+        if (!txt) return;
+        const low = txt.toLowerCase();
+
+        if (/\bbrief(ing)?\b/.test(low)) { speakDailyBriefing(); return; }
+        if (/\b(health|water page)\b/.test(low) && txt.split(' ').length <= 2) { state.page = 'health'; saveState(); renderNav(); return; }
+        if (/\b(study|classes)\b/.test(low) && txt.split(' ').length <= 2) { state.page = 'study'; saveState(); renderNav(); return; }
+        if (/\b(eye\s*break|break)\b/.test(low)) { document.getElementById('eyeBreakBtn').click(); return; }
+        if (/\b(focus|pomodoro)\b/.test(low)) {
+          const m = low.match(/\d+/);
+          const mins = m ? Math.min(60, Math.max(5, parseInt(m[0], 10))) : 25;
+          clearInterval(pomoInterval); pomoRunning = false; pomoMode = 'focus'; pomoLeft = mins * 60;
+          renderPomo(); document.getElementById('pomoToggleBtn').click();
+          showToast(`Smart Engine started ${mins}m focus`);
+          return;
+        }
+        if (/\b(water|drank|drink)\b/.test(low)) {
+          const m = low.match(/\d+/);
+          const ml = m ? Math.min(3000, Math.max(25, parseInt(m[0], 10))) : 250;
+          addWater(ml); renderSmartEngine();
+          return;
+        }
+        if (/\b(step|steps|walk|walked)\b/.test(low)) {
+          const m = low.match(/\d+/);
+          const s = m ? parseInt(m[0], 10) : 500;
+          getTodayLog().steps = (getTodayLog().steps || 0) + s;
+          saveState(); renderHealth(); renderSmartEngine();
+          showToast(`Added +${s} steps`);
+          return;
+        }
+        if (/\b(sleep|slept)\b/.test(low)) {
+          const m = low.match(/\d+(?:\.\d+)?/);
+          if (m) {
+            getTodayLog().sleepHours = Math.min(14, Math.max(0, parseFloat(m[0])));
+            saveState(); renderHealth(); renderSmartEngine();
+            showToast(`Sleep logged: ${m[0]}h`);
+            return;
+          }
+        }
+        if (/\b(coffee|chai|tea|caffeine)\b/.test(low)) {
+          getTodayLog().caffeine = Math.min(12, (getTodayLog().caffeine || 0) + 1);
+          saveState(); renderHealth(); renderSmartEngine();
+          showToast('Logged +1 caffeine cup');
+          return;
+        }
+        if (/\bclass\b/.test(low) || parseTimeFromText(txt)) {
+          const t = parseTimeFromText(txt);
+          if (t) {
+            const title = txt.replace(/\bclass\b/gi, '').replace(/\bat\b/gi, '').replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, '').replace(/\b(1[0-2]|0?\d)(?::([0-5]\d))?\s*(am|pm)\b/gi, '').trim() || 'Online Class';
+            state.classes.push({
+              id: uid('c'), title, time: t, duration: 60,
+              color: CLASS_COLORS[state.classes.length % CLASS_COLORS.length],
+              days: [new Date().getDay()], link: '', customPhrase: '', enabled: true
+            });
+            saveState(); renderClasses(); updateHero(); renderSmartEngine();
+            showToast(`Scheduled "${title}" at ${fmt12(t)}`);
+            return;
+          }
+        }
+
+        // Default: treat as a smart study task
+        const isHigh = /\b(high|urgent|asap|important)\b/.test(low);
+        const cleanTask = txt.replace(/^(task|todo|remind me to|add)\s+/i, '').replace(/\b(high|urgent)\b$/i, '').trim();
+        if (cleanTask) {
+          state.todos.unshift({ id: uid('t'), text: cleanTask, category: 'Study', priority: isHigh ? 'high' : 'normal', done: false });
+          saveState(); renderTodos(); renderSmartEngine();
+          showToast(`Added ${isHigh ? 'high-priority ' : ''}task`);
+        }
+      }
+
+      document.getElementById('smartActionBtn').addEventListener('click', () => {
+        if (currentSmartAction && typeof currentSmartAction.run === 'function') currentSmartAction.run();
+      });
+      document.getElementById('speakBriefingBtn').addEventListener('click', speakDailyBriefing);
+      document.getElementById('smartCmdForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('smartCmdInput');
+        runSmartCommand(inp.value);
+        inp.value = '';
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeClassModal(); closeSettingsModal(); stopBreath();
+          document.getElementById('waterGoalModal').classList.add('hidden');
+          document.getElementById('breathModal').classList.add('hidden');
+        }
+      });
+
+      if ('speechSynthesis' in window) {
+        populateVoices();
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+      }
+
+      // ===== Init =====
+      renderNav();
+      renderClasses();
+      renderTodos();
+      renderExams();
+      renderPomo();
+      renderHealth();
+      renderSmartEngine();
+      setSpeakingUI(false);
+      tick();
+      setInterval(tick, 1000);
+      setInterval(renderSmartEngine, 30000);
+
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
